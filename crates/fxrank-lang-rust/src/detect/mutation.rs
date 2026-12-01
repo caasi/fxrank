@@ -17,9 +17,10 @@
 //! - an interior-mutability mutator (`borrow_mut`, `set`, …) on a shared `&T`
 //!   param or `&self` → `hidden.mutation` (class 3, hidden, no discount).
 //! - a `mut` local → `local.mutation` (class 1, exact).
-//! - no binding, and a file-level `static` item → `global.mutation` (class 6,
-//!   heuristic — written by assignment, a mutating method, or an
-//!   interior-mutability mutator like `.store()` on an atomic static).
+//! - a `static` item of an enclosing block, or (no binding) a name in the
+//!   `statics` set → `global.mutation` (class 6, heuristic — written by
+//!   assignment, a mutating method, or an interior-mutability mutator like
+//!   `.store()` on an atomic static).
 //! - no binding, and the base (other than `self`) resolves through the
 //!   `use`-table → `global.mutation` (class 6, heuristic; near-vacuous in Rust —
 //!   a `use` names a type/fn path).
@@ -40,8 +41,10 @@ use syn::visit::Visit;
 
 /// Detect mutation effects in `body`, seeding binding sets from `sig`.
 ///
-/// `statics` is the file-level set of real `static` item names; `imports` is the
-/// `use`-table. Both feed `record_write`'s base-resolution cascade.
+/// `statics` holds the real `static` item names that the unit can name but its
+/// body does not declare: file-level ones, and those of the blocks and inline
+/// `mod` around a nested unit (spec 031 D4, D5). `imports` is the `use`-table.
+/// Both feed `record_write`'s base-resolution cascade.
 pub fn detect<'a>(
     body: &crate::functions::FnBodyOwned,
     sig: &crate::functions::FnSig,
@@ -63,6 +66,8 @@ enum Binding {
     /// A pattern binding (`let`, `for`, `if let`, `while let`, `match` arm,
     /// by-value param); `true` when it can be written directly (`mut`).
     Local(bool),
+    /// A block-level `static` item (spec 031 D3).
+    Static,
 }
 
 struct MutationWalker<'a> {
@@ -78,7 +83,7 @@ struct MutationWalker<'a> {
     unsafe_depth: usize,
     /// True for the whole body when the fn itself is `unsafe`.
     unsafe_fn: bool,
-    /// File-level real `static` item names (`static`/`static mut`/atomics/…).
+    /// Real `static` item names from outside the body (see [`detect`]).
     statics: &'a HashSet<String>,
     /// The `use`-table, for resolving a write base through an import.
     imports: &'a ImportTable,
@@ -288,9 +293,18 @@ impl<'a> MutationWalker<'a> {
             // A shared `&T` param or a binding that is not `mut`: no write
             // channel that the syntax shows (write-through FN, spec 031 row 27).
             Some(Binding::SharedParam | Binding::Local(false)) => {}
-            // F2: a file-level `static` — direct/compound assignment, or a
-            // mutating method like `STATIC_VEC.push`. Class-4 module-private
-            // downgrade DEFERRED per spec — always class 6.
+            // F2: a `static` item — direct/compound assignment, or a mutating
+            // method like `STATIC_VEC.push`. Class-4 module-private downgrade
+            // DEFERRED per spec — always class 6.
+            Some(Binding::Static) => self.push_plain(
+                EffectKind::GlobalMutation,
+                Tier::Heuristic,
+                false,
+                line,
+                col,
+                format!("write to global {base}"),
+                None,
+            ),
             None if self.statics.contains(&base) => self.push_plain(
                 EffectKind::GlobalMutation,
                 Tier::Heuristic,
@@ -384,7 +398,15 @@ fn is_mutating_method(name: &str) -> bool {
 // be a `&mut` param, and the write emits nothing. Needs type inference.
 impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
     fn visit_block(&mut self, node: &'ast syn::Block) {
-        self.scoped(|w| syn::visit::visit_block(w, node));
+        self.scoped(|w| {
+            // An item is visible in its whole block, also before its position.
+            for stmt in &node.stmts {
+                if let syn::Stmt::Item(syn::Item::Static(s)) = stmt {
+                    w.bind(s.ident.to_string(), Binding::Static);
+                }
+            }
+            syn::visit::visit_block(w, node);
+        });
     }
 
     fn visit_local(&mut self, node: &'ast syn::Local) {
@@ -488,8 +510,8 @@ impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
             // `&T` param stops the effect. (A binding cannot hide a `static`:
             // rustc rejects it, E0530.)
             let bound = base.as_deref().and_then(|b| self.visible(b).next());
-            let is_static =
-                bound.is_none() && base.as_deref().is_some_and(|b| self.statics.contains(b));
+            let is_static = bound == Some(Binding::Static)
+                || (bound.is_none() && base.as_deref().is_some_and(|b| self.statics.contains(b)));
             if bound == Some(Binding::SharedParam)
                 || (self.shared_self && base.as_deref() == Some("self"))
             {
