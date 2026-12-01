@@ -55,9 +55,9 @@ d4_mod_static: global.mutation c6 (interior write to global MOD_HITS via .store)
 d4_child_mod: none
 d4_block_with_mod: none
 d4_mod_in_block: none
-d5_value_param: none
-d5_value_param_op: none
+d5_value_param: local.mutation c1 (write to local v)
+d5_value_param_op: local.mutation c1 (write to local n)
 d5_value_param_not_mut: none
-S5::d5_mut_self: none
+S5::d5_mut_self: local.mutation c1 (write to local self)
 d5_nested_outer: none
-d5_nested_value_param: none
+d5_nested_value_param: local.mutation c1 (write to local x)

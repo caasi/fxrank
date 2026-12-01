@@ -16,7 +16,8 @@
 //! - `self` and `&mut self` → `param.mutation`, `Discount::MutSelf` (down 1).
 //! - an interior-mutability mutator (`borrow_mut`, `set`, …) on a shared `&T`
 //!   param or `&self` → `hidden.mutation` (class 3, hidden, no discount).
-//! - a `mut` local → `local.mutation` (class 1, exact).
+//! - a `mut` local, a by-value `mut` param, or `mut self` → `local.mutation`
+//!   (class 1, exact).
 //! - a `static` item of an enclosing block, or (no binding) a name in the
 //!   `statics` set → `global.mutation` (class 6, heuristic — written by
 //!   assignment, a mutating method, or an interior-mutability mutator like
@@ -79,6 +80,8 @@ struct MutationWalker<'a> {
     mut_self: bool,
     /// True when the receiver is `&self`.
     shared_self: bool,
+    /// True when the receiver is a by-value `mut self` (spec 031 D6).
+    mut_value_self: bool,
     /// Nesting depth of enclosing `unsafe { }` blocks.
     unsafe_depth: usize,
     /// True for the whole body when the fn itself is `unsafe`.
@@ -100,20 +103,21 @@ impl<'a> MutationWalker<'a> {
             scopes: vec![Vec::new()],
             mut_self: false,
             shared_self: false,
+            mut_value_self: false,
             unsafe_depth: 0,
             unsafe_fn: sig.unsafety,
             statics,
             imports,
             effects: Vec::new(),
         };
-        // `&self` / `&mut self` both have `reference = Some`.
-        if let Some(recv) = &sig.receiver
-            && recv.reference.is_some()
-        {
-            if recv.mutability.is_some() {
-                w.mut_self = true;
+        if let Some(recv) = &sig.receiver {
+            let is_mut = recv.mutability.is_some();
+            // `&self` / `&mut self` both have `reference = Some`.
+            if recv.reference.is_some() {
+                w.mut_self = is_mut;
+                w.shared_self = !is_mut;
             } else {
-                w.shared_self = true;
+                w.mut_value_self = is_mut;
             }
         }
         for pat in &sig.inputs {
@@ -127,10 +131,9 @@ impl<'a> MutationWalker<'a> {
                 let b = match ty {
                     Some(syn::Type::Reference(r)) if r.mutability.is_some() => Binding::MutParam,
                     Some(syn::Type::Reference(_)) => Binding::SharedParam,
-                    // A by-value closure param keeps its `mut`; a by-value param
-                    // of a named fn is silent until spec 031 D6.
-                    _ if sig.is_closure => Binding::Local(is_mut),
-                    _ => Binding::Local(false),
+                    // A by-value param is a local of the unit: the caller's
+                    // value moved in, so a write to it is contained.
+                    _ => Binding::Local(is_mut),
                 };
                 w.bind(name, b);
             }
@@ -270,6 +273,16 @@ impl<'a> MutationWalker<'a> {
                     line,
                     col,
                     "write to &mut self".to_string(),
+                );
+            } else if self.mut_value_self {
+                self.push_plain(
+                    EffectKind::LocalMutation,
+                    Tier::Exact,
+                    false,
+                    line,
+                    col,
+                    "write to local self".to_string(),
+                    None,
                 );
             }
             return;
@@ -656,7 +669,7 @@ mod tests {
         let units = crate::functions::collect(&file, "t.rs");
         let closure = units
             .iter()
-            .find(|u| u.sig.is_closure)
+            .find(|u| u.symbol == "c")
             .expect("closure must be collected as its own unit");
         assert_eq!(closure.symbol, "c", "let-bound closure adopts `c`");
         let kinds: Vec<EffectKind> = detect(&closure.body, &closure.sig, &statics, &imports)
@@ -686,7 +699,7 @@ mod tests {
         let units = crate::functions::collect(&file, "t.rs");
         let closure = units
             .iter()
-            .find(|u| u.sig.is_closure)
+            .find(|u| u.symbol == "c")
             .expect("closure must be collected as its own unit");
         assert_eq!(closure.symbol, "c", "let-bound closure adopts `c`");
         let kinds: Vec<EffectKind> = detect(&closure.body, &closure.sig, &statics, &imports)

@@ -39,10 +39,6 @@ pub struct FnSig {
     pub unsafety: bool,
     /// True when the fn/method/closure is `async`.
     pub asyncness: bool,
-    /// True ONLY for a closure unit. The mutation seed uses it to route a
-    /// closure's by-value `mut` param into `let_mut`; a named fn's by-value
-    /// `mut` param stays silent. Distinct from `FnUnit`-level nesting identity.
-    pub is_closure: bool,
     /// `sig.span().start()` mapped to `(line, col+1)` for the `UnsafeFn` risk
     /// anchor — `Some` only for an `unsafe fn`; `None` otherwise (incl. closures).
     pub unsafe_anchor: Option<(usize, usize)>,
@@ -74,7 +70,6 @@ impl FnSig {
             inputs,
             unsafety,
             asyncness: sig.asyncness.is_some(),
-            is_closure: false,
             unsafe_anchor,
         }
     }
@@ -135,8 +130,7 @@ pub struct FnUnit {
     /// closure (unconditionally — even a depth-0 `const`/`static` closure, F8),
     /// or any named `fn`/method emitted while inside another unit's body. Drives
     /// canonical-path emptiness (a nested unit gets `vec![]` so it can never
-    /// false-resolve via `CanonicalIndex.primary`). DISTINCT from
-    /// `FnSig.is_closure` (which only routes closure mutation seeding). (#83)
+    /// false-resolve via `CanonicalIndex.primary`). (#83)
     pub is_nested: bool,
     /// `static` names of the blocks and inline `mod`s that enclose this unit.
     /// The unit can write them by bare name, but its own body walk never sees
@@ -571,7 +565,6 @@ impl<'ast> Visit<'ast> for Collector<'ast> {
             inputs: node.inputs.iter().cloned().collect(),
             unsafety: false,
             asyncness: node.asyncness.is_some(),
-            is_closure: true,
             unsafe_anchor: None,
         };
         let body = match &*node.body {
@@ -669,7 +662,6 @@ mod tests {
         let u = &units[0];
         assert_eq!(u.sig.inputs.len(), 1); // one typed param `x` (receiver is separate)
         assert!(u.sig.receiver.is_none());
-        assert!(!u.sig.is_closure); // a named fn is not a closure
         assert!(u.sig.unsafety);
         assert!(!u.sig.asyncness);
         assert!(matches!(u.body, FnBodyOwned::Block(_)));
