@@ -242,7 +242,7 @@ done.
 
 1. `cargo test -p fxrank-lang-rust` reports zero snapshot changes.
 2. `fxrank scan crates/` is byte-identical to the output of `main`, apart from the new fixture file
-   and the two effects of D6.
+   and the three effects of D6.
 3. Each row below gives the same result as today.
 
 | Fixture | Source | Result |
@@ -287,7 +287,7 @@ one commit, because both come from the same scope stack.
 | 5 by-value `mut` (D6) | `d5_value_param` | row 8, three functions | `none` ×3 | `local` ×3 |
 | 5 | `d5_nested_value_param` | row 7 | `none` | `local` |
 
-The spike gives each "After" result, except `d5_value_param` for `mut self`. The flat sets
+The spike gave each "After" result, except `d5_mut_self`; the implementation gives that one too. The flat sets
 (`mut_params`, `shared_refs`, `let_mut`, `locals`) and `seed_pat_locals` go away in the first
 commit. No second set of records stays.
 
@@ -310,7 +310,8 @@ commit. No second set of records stays.
 
 ## 8. Open questions
 
-- **Q1. Do the 4,289 silent writes through a local that is not `mut` need a class before #78
-  closes?** The counts show the size but not the correct class for each write. A sample of 100
+- **Q1. Do the 4,289 silent writes through a local that is not `mut` need a class?** Decided for
+  #78: not before #78 closes (owner decision). They are the write-through shape of row 27, for a
+  later issue. The counts show the size but not the correct class for each write. A sample of 100
   sites, each read and sorted by the owner of the written value (param, local, static, unknown),
   decides it.
