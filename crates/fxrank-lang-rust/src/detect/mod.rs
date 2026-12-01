@@ -103,7 +103,13 @@ fn gather(unit: &FnUnit, imports: &ImportTable, statics: &HashSet<String>) -> Ve
     let mut effects = Vec::new();
     effects.extend(calls::detect(&unit.body, imports, &unit.path, statics));
     effects.extend(macros::detect(&unit.body));
-    effects.extend(mutation::detect(&unit.body, &unit.sig, statics, imports));
+    if unit.enclosing_statics.is_empty() {
+        effects.extend(mutation::detect(&unit.body, &unit.sig, statics, imports));
+    } else {
+        let mut visible = statics.clone();
+        visible.extend(unit.enclosing_statics.iter().cloned());
+        effects.extend(mutation::detect(&unit.body, &unit.sig, &visible, imports));
+    }
     effects
 }
 

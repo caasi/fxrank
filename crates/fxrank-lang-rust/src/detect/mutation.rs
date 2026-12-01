@@ -7,23 +7,26 @@
 //! the anti-Goodhart inversion this whole project argues for.
 //!
 //! We cannot see types here, so write-through detection is heuristic. The walker
-//! seeds its binding sets from the signature (which params are `&mut`, whether
-//! the receiver is `&mut self` / `&self`, which `&T` params are shared) and then
-//! walks the body classifying each write site by the *base ident* of its place
-//! expression:
+//! keeps a stack of lexical scopes (spec 031, #78): the signature seeds the root
+//! scope, and each block, `for` body, `if`/`while` (with its condition) and
+//! `match` arm opens a scope that ends with it. A write site is classified by
+//! the *nearest binding* of the base ident of its place expression:
 //!
-//! - base in `mut_params` → `param.mutation`, `Discount::MutParam` (down 2).
-//! - base is `self` and `&mut self` → `param.mutation`, `Discount::MutSelf` (down 1).
-//! - an interior-mutability mutator (`borrow_mut`, `set`, …) on a `shared_refs`
-//!   base → `hidden.mutation` (class 3, hidden, no discount).
-//! - base in `let_mut` → `local.mutation` (class 1, exact).
-//! - base is a file-level `static` item (not a local/param) → `global.mutation`
-//!   (class 6, heuristic — written by assignment, a mutating method, or an
-//!   interior-mutability mutator like `.store()` on an atomic static).
-//! - base (other than `self`) resolves through the `use`-table → `global.mutation`
-//!   (class 6, heuristic; near-vacuous in Rust — a `use` names a type/fn path).
-//! - any remaining unresolved base (other than `self`) → `hidden.mutation`
-//!   (class 3, hidden, subreason `captured-binding` — a captured/opaque write).
+//! - a `&mut T` param → `param.mutation`, `Discount::MutParam` (down 2).
+//! - `self` and `&mut self` → `param.mutation`, `Discount::MutSelf` (down 1).
+//! - an interior-mutability mutator (`borrow_mut`, `set`, …) on a shared `&T`
+//!   param or `&self` → `hidden.mutation` (class 3, hidden, no discount).
+//! - a `mut` local, a by-value `mut` param, or `mut self` → `local.mutation`
+//!   (class 1, exact).
+//! - a `static` item of an enclosing block, or (no binding) a name in the
+//!   `statics` set → `global.mutation` (class 6, heuristic — written by
+//!   assignment, a mutating method, or an interior-mutability mutator like
+//!   `.store()` on an atomic static).
+//! - no binding, and the base (other than `self`) resolves through the
+//!   `use`-table → `global.mutation` (class 6, heuristic; near-vacuous in Rust —
+//!   a `use` names a type/fn path).
+//! - no binding at all (other than `self`) → `hidden.mutation` (class 3, hidden,
+//!   subreason `captured-binding` — a captured/opaque write).
 //!
 //! The discount is *cancelled* when the write sits inside an `unsafe` block (or
 //! an `unsafe fn`): an `&mut` reborrow under `unsafe` may alias, so the channel
@@ -39,8 +42,10 @@ use syn::visit::Visit;
 
 /// Detect mutation effects in `body`, seeding binding sets from `sig`.
 ///
-/// `statics` is the file-level set of real `static` item names; `imports` is the
-/// `use`-table. Both feed `record_write`'s base-resolution cascade.
+/// `statics` holds the real `static` item names that the unit can name but its
+/// body does not declare: file-level ones, and those of the blocks and inline
+/// `mod` around a nested unit (spec 031 D4, D5). `imports` is the `use`-table.
+/// Both feed `record_write`'s base-resolution cascade.
 pub fn detect<'a>(
     body: &crate::functions::FnBodyOwned,
     sig: &crate::functions::FnSig,
@@ -52,22 +57,36 @@ pub fn detect<'a>(
     walker.effects
 }
 
+/// What one name denotes at the current walk position.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Binding {
+    /// A `&mut T` param.
+    MutParam,
+    /// A shared `&T` param.
+    SharedParam,
+    /// A pattern binding (`let`, `for`, `if let`, `while let`, `match` arm,
+    /// by-value param); `true` when it can be written directly (`mut`).
+    Local(bool),
+    /// A block-level `static` item (spec 031 D3).
+    Static,
+}
+
 struct MutationWalker<'a> {
-    /// Idents of `&mut T` typed params.
-    mut_params: HashSet<String>,
+    /// Lexical scopes, innermost last. `scopes[0]` holds the params of the unit.
+    /// A scope keeps every binding in order, so a `let` that rebinds a name
+    /// hides the earlier binding without losing it (rule D2 still sees it).
+    scopes: Vec<Vec<(String, Binding)>>,
     /// True when the receiver is `&mut self`.
     mut_self: bool,
-    /// Idents of shared `&T` params, plus `self` when the receiver is `&self`.
-    shared_refs: HashSet<String>,
-    /// Idents introduced by `let mut x` (function-scope set; populated while walking).
-    let_mut: HashSet<String>,
-    /// Every binding we know is local/param (so a non-member is a global candidate).
-    locals: HashSet<String>,
+    /// True when the receiver is `&self`.
+    shared_self: bool,
+    /// True when the receiver is a by-value `mut self` (spec 031 D6).
+    mut_value_self: bool,
     /// Nesting depth of enclosing `unsafe { }` blocks.
     unsafe_depth: usize,
     /// True for the whole body when the fn itself is `unsafe`.
     unsafe_fn: bool,
-    /// File-level real `static` item names (`static`/`static mut`/atomics/…).
+    /// Real `static` item names from outside the body (see [`detect`]).
     statics: &'a HashSet<String>,
     /// The `use`-table, for resolving a write base through an import.
     imports: &'a ImportTable,
@@ -81,74 +100,92 @@ impl<'a> MutationWalker<'a> {
         imports: &'a ImportTable,
     ) -> Self {
         let mut w = MutationWalker {
-            mut_params: HashSet::new(),
+            scopes: vec![Vec::new()],
             mut_self: false,
-            shared_refs: HashSet::new(),
-            let_mut: HashSet::new(),
-            locals: HashSet::new(),
+            shared_self: false,
+            mut_value_self: false,
             unsafe_depth: 0,
             unsafe_fn: sig.unsafety,
             statics,
             imports,
             effects: Vec::new(),
         };
-        // Receiver (method `self`) — seed exactly as the old `FnArg::Receiver` arm.
         if let Some(recv) = &sig.receiver {
+            let is_mut = recv.mutability.is_some();
             // `&self` / `&mut self` both have `reference = Some`.
             if recv.reference.is_some() {
-                if recv.mutability.is_some() {
-                    w.mut_self = true;
-                } else {
-                    w.shared_refs.insert("self".to_string());
-                }
+                w.mut_self = is_mut;
+                w.shared_self = !is_mut;
+            } else {
+                w.mut_value_self = is_mut;
             }
-            w.locals.insert("self".to_string());
         }
-        // Params. Named fns/methods route through the silent signature path
-        // (by-value `mut` discarded, spec 031 Q1); closures honor `is_mut →
-        // let_mut` via `seed_pat_locals` (inert here — no closures in Task 1).
         for pat in &sig.inputs {
-            if sig.is_closure {
-                // A closure param's by-value `mut` binding routes into `let_mut`
-                // via `seed_pat_locals` (preserves `|mut x| …` → local.mutation).
-                w.seed_pat_locals(pat);
-                // A TYPED closure param (`|x: &mut Vec<i32>|`) ALSO carries a
-                // reference type, exactly like a typed named-fn param — read
-                // `Pat::Type.ty` for a top-level `&mut`/`&` so `x` classifies
-                // identically (mut_params / shared_refs), not silently as a local.
-                if let syn::Pat::Type(pat_type) = pat {
-                    let mut bindings = Vec::new();
-                    collect_pat_bindings(&pat_type.pat, &mut bindings);
-                    for (name, _is_mut) in bindings {
-                        match &*pat_type.ty {
-                            syn::Type::Reference(r) if r.mutability.is_some() => {
-                                w.mut_params.insert(name);
-                            }
-                            syn::Type::Reference(_) => {
-                                w.shared_refs.insert(name);
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-            } else if let syn::Pat::Type(pat_type) = pat {
-                let mut bindings = Vec::new();
-                collect_pat_bindings(&pat_type.pat, &mut bindings);
-                for (name, _is_mut) in bindings {
-                    w.locals.insert(name.clone());
-                    match &*pat_type.ty {
-                        syn::Type::Reference(r) if r.mutability.is_some() => {
-                            w.mut_params.insert(name);
-                        }
-                        syn::Type::Reference(_) => {
-                            w.shared_refs.insert(name);
-                        }
-                        _ => {}
-                    }
-                }
+            let (inner, ty) = match pat {
+                syn::Pat::Type(pt) => (&*pt.pat, Some(&*pt.ty)),
+                other => (other, None),
+            };
+            let mut bindings = Vec::new();
+            collect_pat_bindings(inner, &mut bindings);
+            for (name, is_mut) in bindings {
+                let b = match ty {
+                    Some(syn::Type::Reference(r)) if r.mutability.is_some() => Binding::MutParam,
+                    Some(syn::Type::Reference(_)) => Binding::SharedParam,
+                    // A by-value param is a local of the unit: the caller's
+                    // value moved in, so a write to it is contained.
+                    _ => Binding::Local(is_mut),
+                };
+                w.bind(name, b);
             }
         }
         w
+    }
+
+    fn bind(&mut self, name: String, b: Binding) {
+        self.scopes
+            .last_mut()
+            .expect("the root scope is never popped")
+            .push((name, b));
+    }
+
+    fn bind_pat(&mut self, pat: &syn::Pat) {
+        let mut bindings = Vec::new();
+        collect_pat_bindings(pat, &mut bindings);
+        for (name, is_mut) in bindings {
+            self.bind(name, Binding::Local(is_mut));
+        }
+    }
+
+    /// Walk `f` inside a new scope that ends when `f` returns.
+    fn scoped(&mut self, f: impl FnOnce(&mut Self)) {
+        self.scopes.push(Vec::new());
+        f(self);
+        self.scopes.pop();
+    }
+
+    /// Every visible binding of `name`, nearest first.
+    fn visible<'s>(&'s self, name: &'s str) -> impl Iterator<Item = Binding> + 's {
+        self.scopes
+            .iter()
+            .rev()
+            .flat_map(|s| s.iter().rev())
+            .filter(move |(n, _)| n == name)
+            .map(|(_, b)| *b)
+    }
+
+    /// The binding that classifies a write to `name` (spec 031 D2). Rust rejects
+    /// a direct write to a binding that is not `mut`, so such a write goes
+    /// through a reference that the binding holds — usually a reborrow of the
+    /// same-name `&mut` param or `mut` local that it hides. That binding
+    /// classifies the write; without one, the nearest binding does.
+    fn resolve_write(&self, name: &str) -> Option<Binding> {
+        let nearest = self.visible(name).next()?;
+        if nearest != Binding::Local(false) {
+            return Some(nearest);
+        }
+        self.visible(name)
+            .find(|b| matches!(b, Binding::MutParam | Binding::Local(true)))
+            .or(Some(nearest))
     }
 
     /// True when this write site sits inside an unsafe context.
@@ -226,22 +263,38 @@ impl<'a> MutationWalker<'a> {
         let Some(base) = base_ident(place) else {
             return;
         };
-        if self.mut_params.contains(&base) {
-            self.push_param_mutation(
+        // `self` never reaches the lookups below: a misattributed nested-receiver
+        // write (`self.0 += 1` in a nested `impl` method) would otherwise resolve
+        // through a `use m::{self, …}` import or fall to `captured-binding`.
+        if base == "self" {
+            if self.mut_self {
+                self.push_param_mutation(
+                    Discount::MutSelf,
+                    line,
+                    col,
+                    "write to &mut self".to_string(),
+                );
+            } else if self.mut_value_self {
+                self.push_plain(
+                    EffectKind::LocalMutation,
+                    Tier::Exact,
+                    false,
+                    line,
+                    col,
+                    "write to local self".to_string(),
+                    None,
+                );
+            }
+            return;
+        }
+        match self.resolve_write(&base) {
+            Some(Binding::MutParam) => self.push_param_mutation(
                 Discount::MutParam,
                 line,
                 col,
                 format!("write to &mut {base}"),
-            );
-        } else if base == "self" && self.mut_self {
-            self.push_param_mutation(
-                Discount::MutSelf,
-                line,
-                col,
-                "write to &mut self".to_string(),
-            );
-        } else if self.let_mut.contains(&base) {
-            self.push_plain(
+            ),
+            Some(Binding::Local(true)) => self.push_plain(
                 EffectKind::LocalMutation,
                 Tier::Exact,
                 false,
@@ -249,13 +302,14 @@ impl<'a> MutationWalker<'a> {
                 col,
                 format!("write to local {base}"),
                 None,
-            );
-        } else if !self.locals.contains(&base) && self.statics.contains(&base) {
-            // F2: base is bound in no local/param/let-mut set but IS a file-level
-            // `static` — a real static write (direct/compound assignment, or a
-            // mutating method like `STATIC_VEC.push`). Class-4 module-private
-            // downgrade DEFERRED per spec — always class 6.
-            self.push_plain(
+            ),
+            // A shared `&T` param or a binding that is not `mut`: no write
+            // channel that the syntax shows (write-through FN, spec 031 row 27).
+            Some(Binding::SharedParam | Binding::Local(false)) => {}
+            // F2: a `static` item — direct/compound assignment, or a mutating
+            // method like `STATIC_VEC.push`. Class-4 module-private downgrade
+            // DEFERRED per spec — always class 6.
+            Some(Binding::Static) => self.push_plain(
                 EffectKind::GlobalMutation,
                 Tier::Heuristic,
                 false,
@@ -263,20 +317,19 @@ impl<'a> MutationWalker<'a> {
                 col,
                 format!("write to global {base}"),
                 None,
-            );
-        } else if !self.locals.contains(&base)
-            && base != "self"
-            && self.imports.resolve(&base).is_some()
-        {
+            ),
+            None if self.statics.contains(&base) => self.push_plain(
+                EffectKind::GlobalMutation,
+                Tier::Heuristic,
+                false,
+                line,
+                col,
+                format!("write to global {base}"),
+                None,
+            ),
             // 008-F5: the base resolves through the `use`-table — module-external
-            // ambient state → global.mutation. Near-vacuous for Rust; implemented
-            // for symmetry with the TS/Python frontends.
-            //
-            // Guard: `base != "self"` prevents a misattributed nested-receiver write
-            // (e.g. `self.0 += 1` inside a nested `impl` method) from falling through
-            // here when "self" is in the ImportTable (e.g. via `use m::{self, …}`).
-            // The real `&mut self` / `&self`-interior cases are caught above.
-            self.push_plain(
+            // ambient state. Near-vacuous for Rust; kept for TS/Python symmetry.
+            None if self.imports.resolve(&base).is_some() => self.push_plain(
                 EffectKind::GlobalMutation,
                 Tier::Heuristic,
                 false,
@@ -284,15 +337,10 @@ impl<'a> MutationWalker<'a> {
                 col,
                 format!("write to imported {base}"),
                 None,
-            );
-        } else if !self.locals.contains(&base) && base != "self" {
-            // 008-F1: the base resolves to no local/param/self/static binding —
-            // a write to a captured/unresolved outer binding, hidden from this
-            // signature → hidden.mutation (class 3, hidden). TS parity.
-            //
-            // Guard: `base != "self"` drops misattributed nested-receiver writes
-            // that reach here (same root cause as F5 guard above).
-            self.push_plain(
+            ),
+            // 008-F1: no binding at all — a write to a captured/unresolved outer
+            // binding, hidden from this signature. TS parity.
+            None => self.push_plain(
                 EffectKind::HiddenMutation,
                 Tier::Heuristic,
                 true,
@@ -300,7 +348,7 @@ impl<'a> MutationWalker<'a> {
                 col,
                 format!("write to captured binding {base}"),
                 Some("captured-binding"),
-            );
+            ),
         }
     }
 }
@@ -357,63 +405,80 @@ fn is_mutating_method(name: &str) -> bool {
     )
 }
 
-impl MutationWalker<'_> {
-    /// Seed every binding a pattern introduces into `locals` (and `let_mut` for
-    /// `mut` bindings). Shared by all binding forms (`let`, `for`, `if let`/
-    /// `while let`, `match` arms, closure params) so a write to any of them
-    /// classifies as `local.mutation`, not the captured-binding `hidden.mutation`
-    /// fallback (#55). Flat function-scoped seeding — the Milestone-A scope
-    /// approximation `visit_local` already uses (true lexical scoping is #78).
-    ///
-    /// Known Milestone-A FN (plan 032): an UNTYPED closure param (`|v| v.push(1)`,
-    /// a bare `Pat::Ident`) seeds only `locals` here — its type is unknown, so it
-    /// cannot be routed to `mut_params`/`shared_refs`. `record_write` then finds
-    /// `v` in `locals` and emits NOTHING (should ideally be `param.mutation` if the
-    /// caller passed `&mut`). A *typed* closure param (`|v: &mut _|`) is fine — the
-    /// `seed` closure arm reads `Pat::Type.ty` for `&mut`/`&`. Resolving the untyped
-    /// case needs type inference, out of scope for Milestone-A.
-    fn seed_pat_locals(&mut self, pat: &syn::Pat) {
-        let mut bindings = Vec::new();
-        collect_pat_bindings(pat, &mut bindings);
-        for (name, is_mut) in bindings {
-            self.locals.insert(name.clone());
-            if is_mut {
-                self.let_mut.insert(name);
+// Every binding form is bound here (#55: a binding that is not bound falls to
+// the `captured-binding` FP). Known Milestone-A FN (plan 032): an UNTYPED closure
+// param (`|v| v.push(1)`) is a `Local(false)` — its type is unknown, so it cannot
+// be a `&mut` param, and the write emits nothing. Needs type inference.
+impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
+    fn visit_block(&mut self, node: &'ast syn::Block) {
+        self.scoped(|w| {
+            // An item is visible in its whole block, also before its position.
+            for stmt in &node.stmts {
+                if let syn::Stmt::Item(syn::Item::Static(s)) = stmt {
+                    w.bind(s.ident.to_string(), Binding::Static);
+                }
+            }
+            syn::visit::visit_block(w, node);
+        });
+    }
+
+    fn visit_local(&mut self, node: &'ast syn::Local) {
+        // The initializer and the `else` block do not see the new binding.
+        if let Some(init) = &node.init {
+            self.visit_expr(&init.expr);
+            if let Some((_, diverge)) = &init.diverge {
+                self.visit_expr(diverge);
             }
         }
-    }
-}
-
-impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
-    fn visit_local(&mut self, node: &'ast syn::Local) {
-        self.seed_pat_locals(&node.pat);
-        syn::visit::visit_local(self, node);
+        self.bind_pat(&node.pat);
     }
 
-    // #55: seed the bindings introduced by the other binding forms (previously
-    // only `let` was seeded, so `for`/`if let`/`match`-arm/closure bindings fell
-    // to the captured-binding hidden.mutation FP — ~76× in dogfooding).
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
-        self.seed_pat_locals(&node.pat); // `for <pat> in …`
-        syn::visit::visit_expr_for_loop(self, node);
+        self.visit_expr(&node.expr);
+        self.scoped(|w| {
+            w.bind_pat(&node.pat);
+            w.visit_block(&node.body);
+        });
+    }
+
+    // A `let` in the condition (also in a let-chain) binds for the later
+    // operands and the body, not for the `else` branch.
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.scoped(|w| {
+            w.visit_expr(&node.cond);
+            w.visit_block(&node.then_branch);
+        });
+        if let Some((_, els)) = &node.else_branch {
+            self.visit_expr(els);
+        }
+    }
+
+    fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
+        self.scoped(|w| {
+            w.visit_expr(&node.cond);
+            w.visit_block(&node.body);
+        });
     }
 
     fn visit_expr_let(&mut self, node: &'ast syn::ExprLet) {
-        self.seed_pat_locals(&node.pat); // `if let <pat> = …` / `while let <pat> = …`
-        syn::visit::visit_expr_let(self, node);
+        self.visit_expr(&node.expr);
+        self.bind_pat(&node.pat);
     }
 
+    // An arm's bindings are visible in its guard and its body only.
     fn visit_arm(&mut self, node: &'ast syn::Arm) {
-        self.seed_pat_locals(&node.pat); // `match` arm (`Ok(mut x) => …`)
-        syn::visit::visit_arm(self, node);
+        self.scoped(|w| {
+            w.bind_pat(&node.pat);
+            if let Some((_, guard)) = &node.guard {
+                w.visit_expr(guard);
+            }
+            w.visit_expr(&node.body);
+        });
     }
 
     // Nested-unit boundary (#83): a nested item and a closure are each their own
     // unit, so stop the parent walk here (no default recursion). The closure's own
-    // unit seeds its params via `FnSig.is_closure` (Task 1) — the interim
-    // param-seeding this override used to do is now dead. `visit_local`/
-    // `visit_expr_for_loop`/`visit_expr_let`/`visit_arm` below still seed the
-    // PARENT's own bindings (not nested units). F5: a closure in an `unsafe fn`
+    // unit binds its params from its `FnSig`. F5: a closure in an `unsafe fn`
     // loses the enclosing unsafe context — accepted, edition-dependent FN delta.
     fn visit_item(&mut self, _n: &'ast syn::Item) {
         // nested-unit boundary (#83): stop — this item is its own unit
@@ -454,9 +519,14 @@ impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
         let col = loc.column + 1;
         if is_interior_mutator(&method) {
             let base = base_ident(&node.receiver);
-            if base
-                .as_deref()
-                .is_some_and(|b| self.shared_refs.contains(b))
+            // Spec 031 D7: the nearest binding decides, so a local that hides a
+            // `&T` param stops the effect. (A binding cannot hide a `static`:
+            // rustc rejects it, E0530.)
+            let bound = base.as_deref().and_then(|b| self.visible(b).next());
+            let is_static = bound == Some(Binding::Static)
+                || (bound.is_none() && base.as_deref().is_some_and(|b| self.statics.contains(b)));
+            if bound == Some(Binding::SharedParam)
+                || (self.shared_self && base.as_deref() == Some("self"))
             {
                 // Hidden mutation through a shared `&` base (`&T` param, or `self`
                 // when the receiver is `&self`). Checked FIRST so the anti-Goodhart
@@ -471,7 +541,7 @@ impl<'a, 'ast> Visit<'ast> for MutationWalker<'a> {
                     format!(".{method} on shared &{base}"),
                     Some("interior-mut"),
                 );
-            } else if base.as_deref().is_some_and(|b| self.statics.contains(b)) {
+            } else if is_static {
                 // F2: the receiver base is a file-level static written via an
                 // interior-mutability mutator (`.store()`/`.swap()`/`.fetch_*` on an
                 // atomic, `.set()` on a Cell/OnceLock, `.borrow_mut()` on a RefCell)
@@ -563,8 +633,7 @@ mod tests {
     ///
     /// The closure form (`let c = |mut x| x.push(1)`) is now its OWN unit and is
     /// asserted separately in `closure_binding_seeds_locals_on_own_unit` — the
-    /// closure's by-value `mut` param routes through `is_closure → let_mut` on the
-    /// closure unit's own seed.
+    /// closure's by-value `mut` param is a `mut` local of the closure unit.
     #[test]
     fn binding_forms_seed_locals_not_captured() {
         let cases = [
@@ -587,8 +656,8 @@ mod tests {
     }
 
     /// A closure with a by-value `mut` param (`let c = |mut x: Vec<i32>| x.push(1)`)
-    /// is its own unit (Task 2). Its `FnSig.is_closure` routes the `mut` param
-    /// into `let_mut`, so the write classifies as `local.mutation` on the closure
+    /// is its own unit (Task 2). Its by-value `mut` param is a `mut` local,
+    /// so the write classifies as `local.mutation` on the closure
     /// unit — NOT the captured-binding `hidden.mutation` FP. Assert on the closure
     /// unit directly (the enclosing `f` transiently double-counts until Task 4).
     #[test]
@@ -600,7 +669,7 @@ mod tests {
         let units = crate::functions::collect(&file, "t.rs");
         let closure = units
             .iter()
-            .find(|u| u.sig.is_closure)
+            .find(|u| u.symbol == "c")
             .expect("closure must be collected as its own unit");
         assert_eq!(closure.symbol, "c", "let-bound closure adopts `c`");
         let kinds: Vec<EffectKind> = detect(&closure.body, &closure.sig, &statics, &imports)
@@ -618,10 +687,9 @@ mod tests {
     }
 
     /// A closure with a TYPED `&mut` param (`|x: &mut Vec<i32>| x.push(1)`) must
-    /// route `x` into `mut_params` (exactly like a typed named-fn param), so the
-    /// write emits `param.mutation` — NOT silently nothing. Before the fix the
-    /// closure-param path went through `seed_pat_locals` only, ignoring the
-    /// `Pat::Type` type, so `x` landed in `locals` and `x.push(1)` emitted nothing.
+    /// bind `x` as a `&mut` param (exactly like a typed named-fn param), so the
+    /// write emits `param.mutation` — NOT silently nothing (an earlier version
+    /// ignored the `Pat::Type` type of a closure param).
     #[test]
     fn closure_typed_mut_ref_param_emits_param_mutation() {
         let src = "fn f(v: &mut Vec<i32>) { let c = |x: &mut Vec<i32>| { x.push(1); }; c(v); }";
@@ -631,7 +699,7 @@ mod tests {
         let units = crate::functions::collect(&file, "t.rs");
         let closure = units
             .iter()
-            .find(|u| u.sig.is_closure)
+            .find(|u| u.symbol == "c")
             .expect("closure must be collected as its own unit");
         assert_eq!(closure.symbol, "c", "let-bound closure adopts `c`");
         let kinds: Vec<EffectKind> = detect(&closure.body, &closure.sig, &statics, &imports)

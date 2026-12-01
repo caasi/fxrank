@@ -39,10 +39,6 @@ pub struct FnSig {
     pub unsafety: bool,
     /// True when the fn/method/closure is `async`.
     pub asyncness: bool,
-    /// True ONLY for a closure unit. The mutation seed uses it to route a
-    /// closure's by-value `mut` param into `let_mut`; a named fn's by-value
-    /// `mut` param stays silent. Distinct from `FnUnit`-level nesting identity.
-    pub is_closure: bool,
     /// `sig.span().start()` mapped to `(line, col+1)` for the `UnsafeFn` risk
     /// anchor — `Some` only for an `unsafe fn`; `None` otherwise (incl. closures).
     pub unsafe_anchor: Option<(usize, usize)>,
@@ -74,7 +70,6 @@ impl FnSig {
             inputs,
             unsafety,
             asyncness: sig.asyncness.is_some(),
-            is_closure: false,
             unsafe_anchor,
         }
     }
@@ -135,9 +130,12 @@ pub struct FnUnit {
     /// closure (unconditionally — even a depth-0 `const`/`static` closure, F8),
     /// or any named `fn`/method emitted while inside another unit's body. Drives
     /// canonical-path emptiness (a nested unit gets `vec![]` so it can never
-    /// false-resolve via `CanonicalIndex.primary`). DISTINCT from
-    /// `FnSig.is_closure` (which only routes closure mutation seeding). (#83)
+    /// false-resolve via `CanonicalIndex.primary`). (#83)
     pub is_nested: bool,
+    /// `static` names of the blocks and inline `mod`s that enclose this unit.
+    /// The unit can write them by bare name, but its own body walk never sees
+    /// their items (spec 031 D4, D5).
+    pub enclosing_statics: Vec<String>,
 }
 
 /// Returns `true` when `attrs` contains a `#[test]`/`#[bench]` attribute, in
@@ -193,6 +191,7 @@ pub fn collect(file: &syn::File, path: &str) -> Vec<FnUnit> {
         in_unit_body: false,
         type_ctx: None,
         pending_name: None,
+        enclosing_statics: Vec::new(),
     };
     collector.visit_file(file);
     collector.units
@@ -232,6 +231,8 @@ struct Collector<'a> {
     /// Binding name for a closure that is the direct `init` of the `let` being
     /// walked; consumed by the next `visit_expr_closure` via `.take()`.
     pending_name: Option<String>,
+    /// `static` names of each enclosing block or inline `mod`, innermost last.
+    enclosing_statics: Vec<Vec<String>>,
 }
 
 impl Collector<'_> {
@@ -258,8 +259,19 @@ impl Collector<'_> {
             is_test,
             mod_path: self.mod_path.clone(),
             is_nested,
+            enclosing_statics: self.enclosing_statics.concat(),
         });
     }
+}
+
+/// The names of the `static` items among `items`.
+fn static_names<'a>(items: impl Iterator<Item = &'a syn::Item>) -> Vec<String> {
+    items
+        .filter_map(|item| match item {
+            syn::Item::Static(s) => Some(s.ident.to_string()),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The 1-based `(line, col)` of a name span (`col` is 1-based; proc-macro2 is 0-based).
@@ -294,6 +306,16 @@ fn let_binding_name(pat: &syn::Pat) -> Option<String> {
 }
 
 impl<'ast> Visit<'ast> for Collector<'ast> {
+    fn visit_block(&mut self, node: &'ast syn::Block) {
+        self.enclosing_statics
+            .push(static_names(node.stmts.iter().filter_map(|s| match s {
+                syn::Stmt::Item(item) => Some(item),
+                _ => None,
+            })));
+        visit::visit_block(self, node);
+        self.enclosing_statics.pop();
+    }
+
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
         let symbol = node.sig.ident.to_string();
         let (line, col) = name_line_col(node.sig.ident.span());
@@ -419,7 +441,12 @@ impl<'ast> Visit<'ast> for Collector<'ast> {
         let saved_test = self.in_test;
         self.in_test = self.in_test || is_cfg_test(&node.attrs);
         self.mod_path.push(node.ident.to_string());
+        // A `mod` does not see the items of the `mod` or block around it (E0425),
+        // so its units start a new list with the statics of this `mod` only.
+        let items = node.content.iter().flat_map(|(_, items)| items);
+        let outer = std::mem::replace(&mut self.enclosing_statics, vec![static_names(items)]);
         visit::visit_item_mod(self, node);
+        self.enclosing_statics = outer;
         self.mod_path.pop();
         self.in_test = saved_test;
     }
@@ -538,7 +565,6 @@ impl<'ast> Visit<'ast> for Collector<'ast> {
             inputs: node.inputs.iter().cloned().collect(),
             unsafety: false,
             asyncness: node.asyncness.is_some(),
-            is_closure: true,
             unsafe_anchor: None,
         };
         let body = match &*node.body {
@@ -636,7 +662,6 @@ mod tests {
         let u = &units[0];
         assert_eq!(u.sig.inputs.len(), 1); // one typed param `x` (receiver is separate)
         assert!(u.sig.receiver.is_none());
-        assert!(!u.sig.is_closure); // a named fn is not a closure
         assert!(u.sig.unsafety);
         assert!(!u.sig.asyncness);
         assert!(matches!(u.body, FnBodyOwned::Block(_)));

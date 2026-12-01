@@ -1,0 +1,63 @@
+---
+source: crates/fxrank-lang-rust/tests/scope.rs
+expression: "lines.join(\"\\n\")"
+---
+c_for: local.mutation c1 (write to local x)
+c_if_let: local.mutation c1 (write to local x)
+c_while_let: local.mutation c1 (write to local x)
+c_match: local.mutation c1 (write to local x)
+c_let_else: local.mutation c1 (write to local x)
+c_closure_params: none
+c_by_value: local.mutation c1 (write to local x)
+c_mut_ref: param.mutation c3 (write to &mut b)
+c_shared: hidden.mutation c3 [interior-mut] (.set on shared &c)
+c_untyped: none
+c_letchain: local.mutation c1 (write to local a); local.mutation c1 (write to local b)
+c_static_then_local: global.mutation c6 (write to global CACHE); local.mutation c1 (write to local CACHE)
+c_closure_param_static: global.mutation c6 (write to global CACHE)
+c_param_static: local.mutation c1 (write to local CACHE)
+c_nested_fn_outer: local.mutation c1 (write to local CACHE)
+c_nested_mut_param: param.mutation c3 (write to &mut v)
+c_nested_sees_static: global.mutation c6 (write to global CACHE)
+c_capture: none
+c_capturing: hidden.mutation c3 [captured-binding] (write to captured binding v)
+c_refcell_local: none
+c_rebind: local.mutation c1 (write to local x); local.mutation c1 (write to local x)
+c_ref_rebind: param.mutation c3 (write to &mut buf)
+k_capture_static: none
+k_capture_static_closure: global.mutation c6 (write to global CACHE)
+k_capture_shared: none
+k_capture_shared_closure: none
+k_write_through: none
+k_block_use_const: hidden.mutation c3 [captured-binding] (write to captured binding EXT); hidden.mutation c3 [captured-binding] (write to captured binding N)
+d1_local_hides_param: local.mutation c1 (write to local buf); param.mutation c3 (write to &mut buf)
+d1_local_hides_shared: none
+d1_local_hides_static: none
+d2_block: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE)
+d2_block_not_mut: global.mutation c6 (write to global CACHE)
+d2_arm: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE); global.mutation c6 (write to global CACHE)
+d2_for: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE)
+d2_while_let: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE)
+d2_if_let_else: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE); global.mutation c6 (write to global CACHE)
+d2_let_else: global.mutation c6 (write to global CACHE); local.mutation c1 (write to local CACHE)
+d2_letchain: local.mutation c1 (write to local CACHE); global.mutation c6 (write to global CACHE)
+d2_let_init: global.mutation c6 (write to global CACHE); local.mutation c1 (write to local CACHE)
+d2_import_block: local.mutation c1 (write to local headers); global.mutation c6 (write to imported headers)
+d2_arm_capture: none
+d2_arm_capture_closure: hidden.mutation c3 [captured-binding] (write to captured binding group)
+d3_block_static: global.mutation c6 (interior write to global HITS via .store)
+d3_block_static_mut: global.mutation c6 (write to global BUF)
+d3_static_after_use: global.mutation c6 (interior write to global LATE via .store)
+d3_nested_unit_outer: none
+d3_nested_helper: global.mutation c6 (interior write to global OUTER_HITS via .store)
+d3_nested_closure: global.mutation c6 (interior write to global OUTER_HITS via .store)
+d4_mod_static: global.mutation c6 (interior write to global MOD_HITS via .store); global.mutation c6 (write to global MOD_BUF)
+d4_child_mod: none
+d4_block_with_mod: none
+d4_mod_in_block: none
+d5_value_param: local.mutation c1 (write to local v)
+d5_value_param_op: local.mutation c1 (write to local n)
+d5_value_param_not_mut: none
+S5::d5_mut_self: local.mutation c1 (write to local self)
+d5_nested_outer: none
+d5_nested_value_param: local.mutation c1 (write to local x)

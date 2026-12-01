@@ -7,9 +7,10 @@ per-language differences. It is not a contract; nothing is required to conform.
 ## Shared model
 
 Each frontend (`crates/fxrank-lang-{rust,ts,python,shell}/src/detect/mutation.rs`) reduces
-a write to a **base name**, classifies it against **flat per-unit binding sets** via a
-**fixed priority cascade**, and emits an `EffectKind` (`fxrank-core`). No lexical scope
-stack; an *unresolved base* is the proxy for "captured/module". Like TS/Python, Rust stops at
+a write to a **base name**, classifies it against the bindings of the unit via a
+**fixed priority cascade**, and emits an `EffectKind` (`fxrank-core`). TS uses **flat
+per-unit binding sets**; Python resolves through a `ScopeTree` (plan 030) and Rust through a
+lexical scope stack (spec 031). An *unresolved base* is the proxy for "captured/module". Like TS/Python, Rust stops at
 nested functions and closures — each nested `fn`/method/closure is its own unit, so the
 enclosing walker does not descend into it (#83). Shell
 has no closures — its cascade is a **declaration-vs-hidden gate**, not a binding-resolution
@@ -233,9 +234,12 @@ discounted to 2). Hidden state scores above declared state.
 
 ## Per-frontend realization
 
-- **Rust** — `static`/`static mut`/atomic statics resolve via the real static-name set
-  (no casing proxy); interior-mut on shared `&` receivers → hidden; closures share the parent
-  unit's sets.
+- **Rust** — the nearest binding in a lexical scope stack classifies a write (spec 031); a
+  binding that is not `mut` does not hide a same-name `&mut` param or `mut` local on the write
+  path. `static`/`static mut`/atomic statics resolve via the real static-name set (no casing
+  proxy), at any depth and in an inline `mod`; interior-mut on shared `&` receivers → hidden.
+  A write to a by-value `mut` param or `mut self` is `local.mutation`. Each closure is its own
+  unit (#83).
 - **TS** — `var` hoist vs `let`/`const` TDZ unmodeled; `useRef().current` → ref-cell hidden;
   imports + `globalThis`/`window` + **module top-level bindings** (`const`/`let`/`var`/`fn`/`class`,
   incl. `export`/named-default) → global; captured enclosing-function local → hidden.

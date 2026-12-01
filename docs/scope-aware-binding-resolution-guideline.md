@@ -12,11 +12,10 @@ invariant*).
 This is a **descriptive reference** for the shared cross-language model. It began as a
 **target model** (the design plan 030 builds); the **Python frontend now conforms** —
 plan 030 landed for Python (`crates/fxrank-lang-python/src/scope.rs`, with the mutation detector
-ported onto `ScopeTree::resolve`) — while **TS and Rust remain targets**. The **floor for
-the not-yet-migrated frontends** is the flat per-unit binding *sets* (`locals`/`params`/
-`globals`/… and the file-wide `Imports` table) documented in
-`mutation-classification-guideline.md` *(Shared model)*, plus the interim Rust binding-form
-seeding on branch `feat/078-scope-resolution`. It is not a contract; nothing is required to
+ported onto `ScopeTree::resolve`). The **Rust frontend conforms** through a lexical scope
+stack in its mutation walker (spec 031). **TS remains a target.** The **floor for TS** is the
+flat per-unit binding *sets* (`locals`/`params`/`globals`/… and the file-wide `Imports` table)
+documented in `mutation-classification-guideline.md` *(Shared model)*. It is not a contract; nothing is required to
 conform, and where this disagrees with the code, the code wins — but during plan 030 this file
 and the code are written together.
 
@@ -70,7 +69,7 @@ already imply, so the two docs stay aligned.
 | `BindingOrigin` | denotes | consuming rule (mutation classifier) |
 |---|---|---|
 | `Param` | a parameter of this unit | a caller-shared param mutation — but the **channel is language-specific**: Rust escalates only a `&mut` / `&mut self` param (a by-value param is a `Local`); Python/TS treat any param write as `param.mutation` |
-| `Local` | a body-local binding — `let`/`=`, `for`/`if let`/`while let`/`match`-arm, `with … as`, `except … as`, **and Rust closure params** (a Rust closure shares its parent unit; a **TS/JS closure is its own unit**, so its params are that unit's `Param`) | `local.mutation` |
+| `Local` | a body-local binding — `let`/`=`, `for`/`if let`/`while let`/`match`-arm, `with … as`, `except … as`, **and Rust by-value params** (also those of a closure; since #83 a Rust closure is its own unit, as a **TS/JS closure** is, but a TS/JS closure param is that unit's `Param`) | `local.mutation` |
 | `ModuleImport` | a plain `import module` name (`os`, `np`) | a mutating-method **call** on it is **not** a mutation *of* it — the effect is the callee's → **suppress** (subsumes the #50 module-import guard). *(Module objects are mutable in general; this is about the call, not immutability.)* |
 | `FromImport` | a `from m import n` name — an **arbitrary, possibly-mutable** member | content-mutation → `global.mutation` (module-shared object) |
 | `ModuleBinding` | a module top-level binding (`const`/`let`/`var`/`fn`/`class`; Python assign/`def`/`class`; **Rust `static` / `static mut` / interior-mut statics** — Rust's only global-write channel) | content-mutation → `global.mutation` (Rust: `Heuristic`) |
@@ -212,9 +211,12 @@ model each resolver builds over its own AST is not**, and must not be.
   `if let`/`while let`, `match`-arm patterns (`Ok(mut x)`), and closure params all
   introduce `Local` bindings; item/block scoping and pattern destructuring are Rust's.
   The mutable-static set (`static`/`static mut`/interior-mut statics) is the `ModuleBinding`
-  channel (`Heuristic`, by the real static-name set — no casing proxy); Rust has no
-  `global`-declaration keyword, so nothing is the `Exact` `Global` origin. These are Rust
-  semantics — no other frontend has patterns or `static`.
+  channel (`Heuristic`, by the real static-name set — no casing proxy); a `static` in a block
+  or an inline `mod` is in that channel too. Rust has no `global`-declaration keyword, so
+  nothing is the `Exact` `Global` origin. These are Rust semantics — no other frontend has
+  patterns or `static`. The Rust realization is one scope stack per unit, not a tree per file:
+  spec 031 measured that the two differ on one shape only (a closure that writes a captured
+  local with the name of a `use` import), which #84 owns.
 - **Shell (`brush-parser`)** — has **no lexical binding cascade at all** (dynamic scoping;
   see the mutation guideline's declaration-vs-hidden gate). It does **not** implement this
   resolver; its `is_script`/`local`-declaration gate stands in for binding origin. Listed
@@ -277,8 +279,8 @@ decide "global vs shadowing param"), not the host.
   repros (the #50 shadow guard and the cross-function-collision characterization test), so
   it is the best conformance canary.
 - **TS second** — block/hoist/TDZ/closure, the #29 family.
-- **Rust last** — the interim `seed_pat_locals` patch (branch `feat/078-scope-resolution`)
-  is the thing to **supersede**: its flat function-scoped insertion of `for`/`if let`/
+- **Rust last** (done in spec 031) — the interim `seed_pat_locals` patch was the thing to
+  **supersede**: its flat function-scoped insertion of `for`/`if let`/
   `match`-arm/closure bindings becomes proper scope-pushed bindings in the resolver. Its
   FP-removal tests (`binding_forms_seed_locals_not_captured`) are the **compat baseline**
   that must still pass; the resolver additionally gains the shadowing cases the flat set
