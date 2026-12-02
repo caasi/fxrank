@@ -560,7 +560,7 @@ fn analyze_source(path: &str, text: &str) -> (Vec<Hotspot>, Vec<fxrank_core::rec
     (out.functions, out.records)
 }
 
-// ── P2: test-file skipping by path ───────────────────────────────────────────
+// ── A file is analyzed whatever its name or path ─────────────────────────────
 
 /// Build a `SourceFile` with a synthetic path and text (no disk I/O).
 fn make_source(path: &str, text: &str) -> SourceFile {
@@ -573,70 +573,19 @@ fn make_source(path: &str, text: &str) -> SourceFile {
 const TEST_SRC: &str = "function t(): void { fetch('/'); }";
 
 #[test]
-fn test_file_skipped_by_default() {
-    // A .test.ts file should be skipped when include_tests == false (the default).
-    let frontend = TsFrontend::default();
-    let out = frontend.analyze(&[make_source("x.test.ts", TEST_SRC)]);
-    assert!(
-        out.functions.is_empty(),
-        "test file must be skipped; got: {:?}",
-        out.functions.iter().map(|h| &h.symbol).collect::<Vec<_>>()
-    );
-    assert_eq!(out.skipped_tests, 1, "skipped_tests must be 1");
-}
-
-#[test]
-fn test_file_included_when_include_tests_true() {
-    // include_tests == true: even .test.ts files are analyzed.
-    let frontend = TsFrontend {
-        lang: Lang::Ts,
-        include_tests: true,
-        tsconfig: None,
-    };
-    let out = frontend.analyze(&[make_source("x.test.ts", TEST_SRC)]);
-    assert_eq!(
-        out.functions.len(),
-        1,
-        "include_tests=true must analyze the function"
-    );
-    assert_eq!(out.skipped_tests, 0, "skipped_tests must be 0");
-}
-
-#[test]
 fn normal_ts_file_not_skipped() {
-    // A plain .ts file is always analyzed regardless of include_tests.
     let frontend = TsFrontend::default();
     let out = frontend.analyze(&[make_source("app.ts", TEST_SRC)]);
     assert_eq!(out.functions.len(), 1, "normal .ts file must be analyzed");
     assert_eq!(out.skipped_tests, 0);
-}
-
-#[test]
-fn is_test_file_recognizes_patterns() {
-    use fxrank_lang_ts::is_test_file;
-    // Must be recognized as test files.
-    assert!(is_test_file("foo.test.ts"), "foo.test.ts");
-    assert!(is_test_file("foo.spec.tsx"), "foo.spec.tsx");
-    assert!(is_test_file("__tests__/foo.ts"), "__tests__/foo.ts");
-    assert!(is_test_file("src/__tests__/bar.ts"), "src/__tests__/bar.ts");
-    // Windows backslash path separators: __tests__ segment must still be found.
-    assert!(
-        is_test_file("src\\__tests__\\foo.ts"),
-        "src\\\\__tests__\\\\foo.ts (Windows path)"
+    // The caller chooses the files, so a test-like name does not skip a file.
+    let out = frontend.analyze(&[make_source("src/__tests__/app.test.ts", TEST_SRC)]);
+    assert_eq!(
+        out.functions.len(),
+        1,
+        "a test-named file in the input is analyzed"
     );
-    // Must NOT be recognized as test files.
-    assert!(!is_test_file("foo.ts"), "foo.ts");
-    assert!(!is_test_file("stdin"), "stdin");
-    assert!(
-        !is_test_file("testimony.ts"),
-        "testimony.ts: no .test. infix"
-    );
-    assert!(!is_test_file("spectral.ts"), "spectral.ts: no .spec. infix");
-    // A `.test.` in a Windows DIRECTORY name must not false-match the file.
-    assert!(
-        !is_test_file("C:\\work\\my.test.project\\src\\app.ts"),
-        "windows dir with .test. infix: file is app.ts"
-    );
+    assert_eq!(out.skipped_tests, 0);
 }
 
 #[test]
@@ -708,7 +657,6 @@ fn anonymous_fns_on_same_line_get_distinct_ids() {
 fn analyze_module_src(src: &str) -> Vec<Hotspot> {
     let frontend = TsFrontend {
         lang: Lang::Ts,
-        include_tests: false,
         tsconfig: None,
     };
     let out = frontend.analyze(&[make_source("module_init.ts", src)]);

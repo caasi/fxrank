@@ -22,12 +22,20 @@ pub struct InheritedSignal {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Scope {
-    pub input: String,
+    /// The inputs as given: each positional path, then the `--files-from` value.
+    pub input: Vec<String>,
     pub files: usize,
     pub parsed: usize,
     pub functions: usize,
     pub skipped_tests: usize,
-    pub skipped_excluded: usize,
+    /// `--files-from` entries that were not scanned: a missing path, a path that cannot be
+    /// reached (a directory on the path without search permission, a symlink loop), a
+    /// directory or another file that is not a regular file (a FIFO), a path that is not
+    /// UTF-8, a path that does not name the file that it opens once its `..` is removed (a
+    /// `..` after a symlink), or an extension that FxRank does not read. A file that exists
+    /// but cannot be read, and a file of a frontend that the build leaves out, are not
+    /// counted here: each gets a diagnostic.
+    pub skipped_unsupported: usize,
     pub risk_features: Vec<RiskFeature>,
     /// Corpus-boundary reaches (third-party / out-of-scope call sites) observed
     /// across the whole scan, deduped. Cross-file propagation surface.
@@ -37,12 +45,12 @@ pub struct Scope {
 impl Scope {
     pub fn empty(input: &str) -> Self {
         Scope {
-            input: input.into(),
+            input: vec![input.into()],
             files: 0,
             parsed: 0,
             functions: 0,
             skipped_tests: 0,
-            skipped_excluded: 0,
+            skipped_unsupported: 0,
             risk_features: vec![],
             external_reaches: vec![],
         }
@@ -128,6 +136,9 @@ impl Hotspot {
 #[derive(Debug, Clone, Serialize)]
 pub struct Diagnostic {
     pub path: String,
+    /// `false` when the scan did not parse this path, for any reason: a parse or read
+    /// error, a `tsconfig.json` that did not load, or a crate or package root that is not
+    /// in the input. `error` gives the reason.
     pub parsed: bool,
     pub error: String,
 }
@@ -167,7 +178,7 @@ impl Report {
     pub fn build(
         mut scope: Scope,
         mut hotspots: Vec<Hotspot>,
-        diagnostics: Vec<Diagnostic>,
+        mut diagnostics: Vec<Diagnostic>,
         limit: Option<usize>,
     ) -> Report {
         // Sort descending by the PROPAGATED rank_key (own ∪ inherited cost),
@@ -260,6 +271,12 @@ impl Report {
         // serialization. The per-hotspot sort runs AFTER truncation, so only the
         // retained top-N pay for it.
         scope.external_reaches.sort();
+        // These two follow the order of the input files, which is the order of the
+        // caller's file list. Sort them so that the same files give the same report.
+        scope.risk_features.sort_by(|a, b| {
+            (&a.path, a.line, a.col, a.kind.wire()).cmp(&(&b.path, b.line, b.col, b.kind.wire()))
+        });
+        diagnostics.sort_by(|a, b| (&a.path, &a.error).cmp(&(&b.path, &b.error)));
         for h in &mut hotspots {
             h.inherited.sort();
             h.external_reaches.sort();
@@ -317,6 +334,33 @@ mod tests {
         }
     }
 
+    #[test]
+    fn module_risks_and_diagnostics_do_not_follow_input_order() {
+        let diag = |path: &str| Diagnostic {
+            path: path.into(),
+            parsed: false,
+            error: "e".into(),
+        };
+        let scope = Scope {
+            risk_features: vec![
+                risk(RiskKind::ImplDrop, "b.rs", 1),
+                risk(RiskKind::Transmute, "a.rs", 9),
+                risk(RiskKind::ImplDrop, "a.rs", 2),
+            ],
+            ..Scope::empty("x")
+        };
+        let report = Report::build(scope, vec![], vec![diag("b.rs"), diag("a.rs")], None);
+        let risks: Vec<(&str, usize)> = report
+            .scope
+            .risk_features
+            .iter()
+            .map(|r| (r.path.as_str(), r.line))
+            .collect();
+        assert_eq!(risks, vec![("a.rs", 2), ("a.rs", 9), ("b.rs", 1)]);
+        let diags: Vec<&str> = report.diagnostics.iter().map(|d| d.path.as_str()).collect();
+        assert_eq!(diags, vec!["a.rs", "b.rs"]);
+    }
+
     fn risk(kind: RiskKind, path: &str, line: usize) -> RiskFeature {
         RiskFeature {
             kind,
@@ -334,12 +378,12 @@ mod tests {
     fn summary_takes_max_and_min_over_two_hotspots() {
         let report = Report::build(
             Scope {
-                input: "f.rs".into(),
+                input: vec!["f.rs".into()],
                 files: 1,
                 parsed: 1,
                 functions: 2,
                 skipped_tests: 0,
-                skipped_excluded: 0,
+                skipped_unsupported: 0,
                 risk_features: vec![],
                 external_reaches: vec![],
             },
@@ -377,12 +421,12 @@ mod tests {
     #[test]
     fn scope_risk_feeds_summary_even_with_zero_hotspots() {
         let scope = Scope {
-            input: "f.rs".into(),
+            input: vec!["f.rs".into()],
             files: 1,
             parsed: 1,
             functions: 0,
             skipped_tests: 0,
-            skipped_excluded: 0,
+            skipped_unsupported: 0,
             risk_features: vec![risk(RiskKind::ImplDrop, "f.rs", 3)], // class 2, weight 2
             external_reaches: vec![],
         };
@@ -395,12 +439,12 @@ mod tests {
     fn scope_risk_dominates_hotspot_class_when_higher() {
         // RiskKind::Transmute => class 7; hotspot max_class = 4
         let scope = Scope {
-            input: "f.rs".into(),
+            input: vec!["f.rs".into()],
             files: 1,
             parsed: 1,
             functions: 1,
             skipped_tests: 0,
-            skipped_excluded: 0,
+            skipped_unsupported: 0,
             risk_features: vec![risk(RiskKind::Transmute, "f.rs", 1)],
             external_reaches: vec![],
         };
@@ -413,12 +457,12 @@ mod tests {
     fn scope_serializes_skipped_tests_between_functions_and_risk_features() {
         let report = Report::build(
             Scope {
-                input: "f".into(),
+                input: vec!["f".into()],
                 files: 1,
                 parsed: 1,
                 functions: 2,
                 skipped_tests: 3,
-                skipped_excluded: 5,
+                skipped_unsupported: 0,
                 risk_features: vec![],
                 external_reaches: vec![],
             },
@@ -428,7 +472,7 @@ mod tests {
         );
         let json = serde_json::to_string(&report).unwrap();
         assert!(json.contains(
-            "\"functions\":2,\"skipped_tests\":3,\"skipped_excluded\":5,\"risk_features\":"
+            "\"functions\":2,\"skipped_tests\":3,\"skipped_unsupported\":0,\"risk_features\":"
         ));
     }
 
@@ -436,12 +480,12 @@ mod tests {
     fn limit_truncates_hotspots_not_summary() {
         let report = Report::build(
             Scope {
-                input: "f.rs".into(),
+                input: vec!["f.rs".into()],
                 files: 1,
                 parsed: 1,
                 functions: 3,
                 skipped_tests: 0,
-                skipped_excluded: 0,
+                skipped_unsupported: 0,
                 risk_features: vec![],
                 external_reaches: vec![],
             },
@@ -484,12 +528,12 @@ mod tests {
     fn scope_risk_dominates_propagated_max_class() {
         // RiskKind::Transmute => class 7; both hotspots propagate at most class 4.
         let scope = Scope {
-            input: "f.rs".into(),
+            input: vec!["f.rs".into()],
             files: 1,
             parsed: 1,
             functions: 1,
             skipped_tests: 0,
-            skipped_excluded: 0,
+            skipped_unsupported: 0,
             risk_features: vec![risk(RiskKind::Transmute, "f.rs", 1)],
             external_reaches: vec![],
         };

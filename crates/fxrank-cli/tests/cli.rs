@@ -6,6 +6,24 @@ fn fxrank() -> Command {
     Command::cargo_bin("fxrank").expect("binary exists")
 }
 
+/// A `--files-from -` list of every file under `dir` (recursive, sorted).
+fn file_list(dir: &std::path::Path) -> String {
+    fn walk(d: &std::path::Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(d).expect("read dir") {
+            let p = e.expect("entry").path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else {
+                out.push(p.to_string_lossy().into_owned());
+            }
+        }
+    }
+    let mut files = Vec::new();
+    walk(dir, &mut files);
+    files.sort();
+    files.join("\n")
+}
+
 /// Helper: run `fxrank scan` with the given stdin text, assert success, and
 /// return the parsed JSON value.
 fn scan_stdin(input: &str) -> serde_json::Value {
@@ -41,15 +59,15 @@ fn stdin_produces_one_line_json_with_hotspots() {
     );
 }
 
-// ── Test 2: stdin → scope.input is "stdin" ──
+// ── Test 2: stdin → scope.input is ["stdin"] ──
 
 #[test]
 fn stdin_scope_input_is_stdin() {
     let json = scan_stdin("fn f() {}");
     assert_eq!(
-        json["scope"]["input"].as_str(),
-        Some("stdin"),
-        "scope.input should be 'stdin'"
+        json["scope"]["input"],
+        serde_json::json!(["stdin"]),
+        "scope.input should be [\"stdin\"]"
     );
 }
 
@@ -93,40 +111,41 @@ fn file_path_produces_hotspot_for_function() {
     );
 }
 
-// ── Test 4: directory path → JSON with hotspots for .rs files inside ──
+// ── Test 4: a directory path is an error ──
 
 #[test]
-fn directory_path_recurses_and_finds_hotspot() {
-    let dir = std::env::temp_dir().join("fxrank_test_dir");
-    std::fs::create_dir_all(&dir).expect("create dir");
-    let rs_file = dir.join("sample.rs");
-    {
-        let mut f = std::fs::File::create(&rs_file).expect("create file");
-        writeln!(f, "fn dir_fn() {{ println!(\"dir\"); }}").expect("write");
-    }
-
+fn a_directory_argument_is_an_error_that_names_the_file_list_form() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::write(dir.path().join("a.rs"), "fn a() {}\n").unwrap();
     let output = fxrank()
         .arg("scan")
-        .arg(&dir)
+        .arg(dir.path())
         .output()
         .expect("process ran");
+    assert!(!output.status.success());
+    let json: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("error output is JSON");
+    let msg = json["error"].as_str().expect("error string");
+    assert!(msg.contains("is a directory"), "{msg}");
+    assert!(msg.contains("--files-from -"), "{msg}");
+    // Without it, git puts a path outside ASCII in quotes, and the list skips that path.
+    assert!(msg.contains("core.quotePath=false"), "{msg}");
+}
 
-    std::fs::remove_dir_all(&dir).ok();
-
-    assert!(
-        output.status.success(),
-        "exit was not 0; stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let stdout = String::from_utf8(output.stdout).expect("utf-8");
-    let lines: Vec<&str> = stdout.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(lines.len(), 1, "expected one JSON line");
-    let json: serde_json::Value = serde_json::from_str(lines[0]).expect("valid JSON");
-    let hotspots = json["hotspots"].as_array().unwrap();
-    assert!(
-        !hotspots.is_empty(),
-        "expected hotspot for fn dir_fn() in dir scan"
-    );
+#[cfg(unix)]
+#[test]
+fn a_named_path_that_is_not_a_file_or_a_directory_is_not_called_a_directory() {
+    // `/dev/null` stands in for a FIFO such as `<(cat a.rs)`.
+    let output = fxrank()
+        .args(["scan", "/dev/null"])
+        .output()
+        .expect("process ran");
+    assert!(!output.status.success());
+    let json: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("error output is JSON");
+    let msg = json["error"].as_str().expect("error string");
+    assert!(msg.contains("not a regular file"), "{msg}");
+    assert!(!msg.contains("directory"), "{msg}");
 }
 
 // ── Test 5: non-existent path → non-zero exit + JSON error object ──
@@ -165,7 +184,8 @@ fn dogfoods_the_fxrank_crates() {
     let crates_dir = concat!(env!("CARGO_MANIFEST_DIR"), "/..");
     let output = fxrank()
         .arg("scan")
-        .arg(crates_dir)
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(std::path::Path::new(crates_dir)))
         .output()
         .expect("process ran");
 
@@ -183,52 +203,6 @@ fn dogfoods_the_fxrank_crates() {
     assert!(
         !hotspots.is_empty(),
         "fxrank should find hotspots in its own crates, got empty array"
-    );
-}
-
-// ── Test 8: read_dir entry errors are surfaced as diagnostics, not silently dropped ──
-//
-// Simulating a truly unreadable entry (chmod 000) is fragile and root-sensitive,
-// so this test focuses on the happy path: a directory containing one valid .rs file
-// is scanned successfully and produces a non-empty diagnostics array *slot* in the
-// JSON shape — confirming the code path that would emit diagnostics is wired through
-// to the report.  The companion unit-level check is the code change in walk_dir:
-// entry errors now emit a Diagnostic attributed to the parent directory instead of
-// being silently dropped by .flatten().
-#[test]
-fn directory_scan_diagnostics_key_present_in_output() {
-    let dir = std::env::temp_dir().join("fxrank_test_diag");
-    std::fs::create_dir_all(&dir).expect("create dir");
-    let rs_file = dir.join("diag_test.rs");
-    {
-        let mut f = std::fs::File::create(&rs_file).expect("create file");
-        writeln!(f, "fn diag_fn() {{}}").expect("write");
-    }
-
-    let output = fxrank()
-        .arg("scan")
-        .arg(&dir)
-        .output()
-        .expect("process ran");
-
-    std::fs::remove_dir_all(&dir).ok();
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let stdout = String::from_utf8(output.stdout).expect("utf-8");
-    let lines: Vec<&str> = stdout.lines().filter(|l| !l.trim().is_empty()).collect();
-    assert_eq!(lines.len(), 1, "expected one JSON line");
-    let json: serde_json::Value = serde_json::from_str(lines[0]).expect("valid JSON");
-
-    // Confirm the diagnostics key is present and is an array (even if empty on success).
-    assert!(
-        json.get("diagnostics")
-            .map(|v| v.is_array())
-            .unwrap_or(false),
-        "report must have a 'diagnostics' array key for error surfacing; got: {json}"
     );
 }
 
@@ -496,437 +470,6 @@ fn beta()  { println!("b"); }
     );
 }
 
-// ── Task 004: default file-glob excludes + skipped_excluded count ──
-#[test]
-fn default_excludes_skip_bundles_stories_and_count_them() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    let src = root.join("src");
-    std::fs::create_dir_all(&src).expect("mkdir");
-    // one real source file (kept) + three default-excluded files
-    std::fs::write(src.join("app.ts"), "export function ok() { return 1; }\n").unwrap();
-    std::fs::write(src.join("vendor.min.js"), "function a(){}\n").unwrap();
-    std::fs::write(
-        src.join("Button.stories.tsx"),
-        "export const s = () => 1;\n",
-    )
-    .unwrap();
-    std::fs::write(src.join("jest.setup.js"), "globalThis.x = 1;\n").unwrap();
-
-    let out = fxrank().arg("scan").arg(root).output().expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
-    assert_eq!(
-        j["scope"]["skipped_excluded"].as_u64(),
-        Some(3),
-        "three default-excluded files; got: {j}"
-    );
-    // only app.ts contributed functions
-    assert!(j["scope"]["functions"].as_u64().unwrap_or(0) >= 1);
-}
-
-// ── Task 004: a wildcard entry must NOT prune a same-named directory ──
-#[test]
-fn wildcard_default_does_not_prune_matching_directory() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    // directory name matches the default `*.stories.*`
-    let d = root.join("x.stories.d");
-    std::fs::create_dir_all(&d).expect("mkdir");
-    std::fs::write(d.join("keep.ts"), "export function keep() { return 2; }\n").unwrap();
-
-    let out = fxrank().arg("scan").arg(root).output().expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
-    // keep.ts under x.stories.d/ is still scanned (wildcard files-only)
-    assert!(
-        j["hotspots"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|h| h["symbol"].as_str() == Some("keep")),
-        "x.stories.d/ must not be pruned by the `*.stories.*` default; got: {j}"
-    );
-    assert_eq!(j["scope"]["skipped_excluded"].as_u64(), Some(0));
-}
-
-// ── Task 004: invalid glob → non-zero exit + JSON error ──
-#[test]
-fn invalid_exclude_glob_is_startup_error() {
-    let tmp = TempDir::new().expect("tmp");
-    let out = fxrank()
-        .arg("scan")
-        .arg(tmp.path())
-        .arg("--exclude")
-        .arg("[")
-        .output()
-        .expect("ran");
-    assert!(!out.status.success(), "expected non-zero exit for bad glob");
-    let j: serde_json::Value = serde_json::from_str(String::from_utf8(out.stdout).unwrap().trim())
-        .expect("JSON error object");
-    assert!(j.get("error").is_some(), "expected error key; got: {j}");
-}
-
-// ── Test 14: --exclude flag skips vendor/build dirs ──
-
-/// Build a temp tree:
-///   <tmp>/src/app.ts          — has a fetch() call (effect-producing)
-///   <tmp>/node_modules/pkg/index.ts — also has an effect
-///
-/// Default scan must skip node_modules; --exclude src must skip src but include
-/// node_modules.
-#[test]
-fn exclude_skips_default_dirs_and_flag_overrides() {
-    let tmp: TempDir = TempDir::new().expect("create temp dir");
-    let root = tmp.path();
-
-    // <tmp>/src/app.ts
-    let src_dir = root.join("src");
-    std::fs::create_dir_all(&src_dir).expect("create src dir");
-    std::fs::write(
-        src_dir.join("app.ts"),
-        "async function fetchData() { return await fetch('https://example.com'); }\n",
-    )
-    .expect("write app.ts");
-
-    // <tmp>/node_modules/pkg/index.ts
-    let nm_dir = root.join("node_modules").join("pkg");
-    std::fs::create_dir_all(&nm_dir).expect("create node_modules dir");
-    std::fs::write(
-        nm_dir.join("index.ts"),
-        "async function nmFetch() { return await fetch('https://cdn.example.com'); }\n",
-    )
-    .expect("write index.ts");
-
-    // --- Default scan: node_modules is in the default exclude list, src is not ---
-    let out_default = fxrank()
-        .arg("scan")
-        .arg(root)
-        .output()
-        .expect("process ran");
-    assert!(
-        out_default.status.success(),
-        "default scan failed; stderr: {}",
-        String::from_utf8_lossy(&out_default.stderr)
-    );
-    let stdout_default = String::from_utf8(out_default.stdout).expect("utf-8");
-    let json_default: serde_json::Value =
-        serde_json::from_str(stdout_default.trim()).expect("valid JSON");
-    let fn_count_default = json_default["scope"]["functions"].as_u64().unwrap_or(0);
-    // Only src/app.ts is scanned (node_modules excluded by default) → 1 function
-    assert_eq!(
-        fn_count_default, 1,
-        "default scan should find 1 function (node_modules excluded); got {fn_count_default}"
-    );
-
-    // --- --exclude src: src dir is now excluded; node_modules is NOT in the list ---
-    let out_custom = fxrank()
-        .arg("scan")
-        .arg(root)
-        .arg("--exclude")
-        .arg("src")
-        .output()
-        .expect("process ran");
-    assert!(
-        out_custom.status.success(),
-        "--exclude src scan failed; stderr: {}",
-        String::from_utf8_lossy(&out_custom.stderr)
-    );
-    let stdout_custom = String::from_utf8(out_custom.stdout).expect("utf-8");
-    let json_custom: serde_json::Value =
-        serde_json::from_str(stdout_custom.trim()).expect("valid JSON");
-    let fn_count_custom = json_custom["scope"]["functions"].as_u64().unwrap_or(0);
-    // node_modules/pkg/index.ts is scanned; src excluded → 1 function from node_modules
-    assert_eq!(
-        fn_count_custom, 1,
-        "--exclude src should find 1 function (only node_modules scanned); got {fn_count_custom}"
-    );
-    // The hotspot symbol should be nmFetch (from node_modules), not fetchData (from src)
-    let hotspots = json_custom["hotspots"].as_array().expect("hotspots array");
-    assert!(
-        hotspots
-            .iter()
-            .any(|h| h["symbol"].as_str() == Some("nmFetch")),
-        "expected 'nmFetch' from node_modules in hotspots when src is excluded; got: {json_custom}"
-    );
-}
-
-// ── Task 004: --exclude replaces the default (not additive) ──
-#[test]
-fn exclude_replaces_default_so_bundles_reappear() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    std::fs::write(root.join("a.min.js"), "function a(){ fetch('x'); }\n").unwrap();
-    // override with an unrelated pattern → a.min.js is no longer excluded
-    let out = fxrank()
-        .arg("scan")
-        .arg(root)
-        .arg("--exclude")
-        .arg("*.nope")
-        .output()
-        .expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert!(
-        j["scope"]["functions"].as_u64().unwrap_or(0) >= 1,
-        "a.min.js should be scanned once defaults are replaced; got: {j}"
-    );
-}
-
-// ── Task 004: --exclude is a no-op for an explicitly named single file ──
-#[test]
-fn exclude_does_not_apply_to_single_file_target() {
-    let tmp = TempDir::new().expect("tmp");
-    let f = tmp.path().join("vendor.min.js");
-    std::fs::write(&f, "function a(){ fetch('x'); }\n").unwrap();
-    // Even though *.min.js is a default exclude, naming the file scans it. The
-    // bogus `--exclude '['` ALSO proves the no-op: for a single file the matcher
-    // is never built, so the invalid glob can't error (guards against building
-    // the matcher at the top of run_scan).
-    let out = fxrank()
-        .arg("scan")
-        .arg(&f)
-        .arg("--exclude")
-        .arg("[")
-        .output()
-        .expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert!(
-        j["scope"]["functions"].as_u64().unwrap_or(0) >= 1,
-        "explicit single-file target must be honored; got: {j}"
-    );
-    assert_eq!(j["scope"]["skipped_excluded"].as_u64(), Some(0));
-}
-
-// ── Task 004: --include-tests does NOT re-include a *.stories.* file ──
-#[test]
-fn include_tests_does_not_reinclude_excluded_stories() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    std::fs::write(root.join("X.stories.tsx"), "export const s = () => 1;\n").unwrap();
-    let out = fxrank()
-        .arg("scan")
-        .arg(root)
-        .arg("--include-tests")
-        .output()
-        .expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(
-        j["scope"]["skipped_excluded"].as_u64(),
-        Some(1),
-        "stories stay excluded under --include-tests (exclude != test mechanism); got: {j}"
-    );
-}
-
-// ── Task 004: files accounting — excluded files are in neither files nor read_errors ──
-#[test]
-fn excluded_files_count_in_skipped_not_files() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    std::fs::write(root.join("app.ts"), "export function ok() { return 1; }\n").unwrap();
-    std::fs::write(root.join("vendor.min.js"), "function a(){}\n").unwrap(); // excluded by default
-    let out = fxrank().arg("scan").arg(root).output().expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    // app.ts is the only file read; vendor.min.js is excluded (not counted in files)
-    assert_eq!(
-        j["scope"]["files"].as_u64(),
-        Some(1),
-        "files = read files only; got: {j}"
-    );
-    assert_eq!(j["scope"]["parsed"].as_u64(), Some(1));
-    assert_eq!(j["scope"]["skipped_excluded"].as_u64(), Some(1));
-}
-
-// ── Task 004 follow-up: mixed entries (glob + literal + path glob); path glob descends & counts ──
-#[test]
-fn exclude_mixes_glob_literal_and_path_glob() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    std::fs::write(
-        root.join("keep.ts"),
-        "export function keep() { return 1; }\n",
-    )
-    .unwrap();
-    std::fs::write(root.join("a.min.js"), "function a(){}\n").unwrap(); // *.min.js (name glob)
-    std::fs::write(root.join("vendor.js"), "function v(){}\n").unwrap(); // vendor.js (literal filename)
-    let legacy = root.join("legacy");
-    std::fs::create_dir_all(&legacy).unwrap();
-    std::fs::write(
-        legacy.join("old.ts"),
-        "export function old() { return 2; }\n",
-    )
-    .unwrap(); // legacy/** (path glob)
-    let out = fxrank()
-        .arg("scan")
-        .arg(root)
-        .arg("--exclude")
-        .arg("*.min.js,vendor.js,legacy/**")
-        .output()
-        .expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    // glob + literal + path-glob each exclude one routable file; legacy/ is descended
-    // (path globs are file filters, not prunes) so old.ts is counted, not pruned.
-    assert_eq!(
-        j["scope"]["skipped_excluded"].as_u64(),
-        Some(3),
-        "glob + literal + path-glob should each exclude one file; got: {j}"
-    );
-    assert!(
-        j["hotspots"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|h| h["symbol"].as_str() == Some("keep")),
-        "keep.ts should be scanned; got: {j}"
-    );
-}
-
-// ── Task 021 (Task 3): pyvenv.cfg content-marker prunes arbitrarily-named venv dirs ──
-
-/// A dir containing `pyvenv.cfg` is a venv root regardless of its name.
-/// Files inside are NOT walked, NOT counted in `skipped_excluded`.
-/// Scanning the venv root *directly* also yields no hotspots.
-#[test]
-fn pyvenv_cfg_marker_prunes_arbitrarily_named_venv() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-
-    // A normal source file outside the venv (must appear in hotspots)
-    std::fs::write(root.join("app.py"), "def real():\n    open('x')\n").unwrap();
-
-    // An arbitrarily-named venv dir (weirdenv/) with pyvenv.cfg inside
-    let venv = root.join("weirdenv");
-    std::fs::create_dir_all(&venv).unwrap();
-    std::fs::write(venv.join("pyvenv.cfg"), "home = /usr/bin\n").unwrap();
-    // A routable Python file inside that must NOT appear in output
-    std::fs::write(venv.join("hidden.py"), "def shouldnotappear():\n    pass\n").unwrap();
-
-    // --- Scan the parent dir: weirdenv/ must be pruned (not counted in skipped_excluded) ---
-    let out = fxrank().arg("scan").arg(root).output().expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid JSON");
-
-    let hotspots = j["hotspots"].as_array().expect("hotspots array");
-    // app.py outside weirdenv/ must be present in hotspots
-    assert!(
-        hotspots
-            .iter()
-            .any(|h| h["path"].as_str().is_some_and(|p| p.ends_with("app.py"))),
-        "app.py outside weirdenv/ must still be scanned; got: {j}"
-    );
-    // weirdenv/ and hidden.py inside it must NOT appear in any hotspot path
-    assert!(
-        hotspots.iter().all(|h| {
-            h["path"]
-                .as_str()
-                .is_none_or(|p| !p.contains("weirdenv") && !p.contains("hidden.py"))
-        }),
-        "weirdenv/ must be pruned by pyvenv.cfg marker; no venv path must appear; got: {j}"
-    );
-    // Marker prunes are NOT counted in skipped_excluded
-    assert_eq!(
-        j["scope"]["skipped_excluded"].as_u64(),
-        Some(0),
-        "marker prunes must not increment skipped_excluded; got: {j}"
-    );
-
-    // --- Scan the venv root directly: no hotspots (the marker check covers the root itself) ---
-    let out2 = fxrank().arg("scan").arg(&venv).output().expect("ran");
-    assert!(
-        out2.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out2.stderr)
-    );
-    let j2: serde_json::Value = serde_json::from_slice(&out2.stdout).expect("valid JSON");
-    assert_eq!(
-        j2["scope"]["files"].as_u64(),
-        Some(0),
-        "scanning weirdenv/ (venv root) directly must walk 0 files; got: {j2}"
-    );
-    assert_eq!(
-        j2["hotspots"].as_array().map(|a| a.len()),
-        Some(0),
-        "scanning weirdenv/ (venv root) directly must yield no hotspots; got: {j2}"
-    );
-}
-
-// ── Task 004 follow-up: path glob anchors relative to scan root through nested dirs ──
-#[test]
-fn path_glob_anchors_through_nested_dirs() {
-    let tmp = TempDir::new().expect("tmp");
-    let root = tmp.path();
-    let nested = root.join("pkg").join("ui");
-    std::fs::create_dir_all(&nested).unwrap();
-    std::fs::write(nested.join("x.stories.tsx"), "export const s = () => 1;\n").unwrap();
-    std::fs::write(
-        root.join("keep.ts"),
-        "export function keep() { return 1; }\n",
-    )
-    .unwrap();
-    let out = fxrank()
-        .arg("scan")
-        .arg(root)
-        .arg("--exclude")
-        .arg("**/*.stories.*")
-        .output()
-        .expect("ran");
-    assert!(
-        out.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    let j: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(
-        j["scope"]["skipped_excluded"].as_u64(),
-        Some(1),
-        "nested pkg/ui/x.stories.tsx matched by **/*.stories.* regardless of depth; got: {j}"
-    );
-    assert!(
-        j["hotspots"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|h| h["symbol"].as_str() == Some("keep")),
-        "keep.ts should be scanned; got: {j}"
-    );
-}
-
 // ── Task 12: scan --lang python - → hotspot for the function ──
 
 #[test]
@@ -939,51 +482,6 @@ fn scans_python_stdin_fragment() {
         // Report has scope/summary/hotspots/diagnostics (model.rs) — NO "language" field
         .stdout(predicates::str::contains("\"hotspots\""))
         .stdout(predicates::str::contains("\"symbol\":\"f\""));
-}
-
-// ── Task 12: Python corpus-hygiene defaults (.venv dir prune, *_pb2.py glob) ──
-#[test]
-fn prunes_python_noise_by_default() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-
-    // Real Python source — must appear in hotspots
-    std::fs::write(root.join("app.py"), "def real():\n    open('x')\n").unwrap();
-
-    // .venv dir — pruned by bare-literal rule (never walked, not counted)
-    std::fs::create_dir_all(root.join(".venv/lib")).unwrap();
-    std::fs::write(
-        root.join(".venv/lib/dep.py"),
-        "def noise():\n    open('y')\n",
-    )
-    .unwrap();
-
-    // *_pb2.py glob — excluded by file-glob rule (counted in skipped_excluded)
-    std::fs::write(root.join("svc_pb2.py"), "def gen():\n    pass\n").unwrap();
-
-    let out = Command::cargo_bin("fxrank")
-        .unwrap()
-        .args(["scan"])
-        .arg(root)
-        .assert()
-        .success();
-    let json: serde_json::Value = serde_json::from_slice(&out.get_output().stdout).unwrap();
-
-    // .venv pruned (dir prune, uncounted) → "noise" never appears in output
-    assert!(
-        !json.to_string().contains("\"noise\""),
-        ".venv/lib/dep.py must be pruned; 'noise' must not appear in output; got: {json}"
-    );
-    // svc_pb2.py excluded by *_pb2.py file glob and counted in skipped_excluded
-    assert!(
-        json["scope"]["skipped_excluded"].as_u64().unwrap_or(0) >= 1,
-        "svc_pb2.py must be counted in skipped_excluded; got: {json}"
-    );
-    // app.py's real function is still scanned
-    assert!(
-        json.to_string().contains("\"real\""),
-        "app.py must be scanned and 'real' must appear in hotspots; got: {json}"
-    );
 }
 
 // ── Task 3 (Plan 5): --project/-p flag wires tsconfig paths into the TS frontend ──
@@ -1022,7 +520,8 @@ fn project_flag_resolves_ts_alias_import() {
     // --- WITH --project: alias resolves → caller inherits helper's class-7 IO ---
     let out_with = fxrank()
         .arg("scan")
-        .arg(root)
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(root))
         .arg("--project")
         .arg(root)
         .output()
@@ -1067,7 +566,12 @@ fn project_flag_resolves_ts_alias_import() {
     );
 
     // --- WITHOUT --project: alias stays opaque → caller does NOT inherit class-7 IO ---
-    let out_no = fxrank().arg("scan").arg(root).output().expect("ran");
+    let out_no = fxrank()
+        .arg("scan")
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(root))
+        .output()
+        .expect("ran");
     assert!(
         out_no.status.success(),
         "stderr: {}",
@@ -1121,7 +625,8 @@ fn project_flag_accepts_tsconfig_file_path() {
     // Pass the FILE path to --project (not just the dir)
     let out = fxrank()
         .arg("scan")
-        .arg(root)
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(root))
         .arg("-p") // short form
         .arg(&tsconfig_path)
         .output()
@@ -1160,7 +665,8 @@ fn project_flag_bad_path_is_diagnostic_not_failure() {
 
     let out = fxrank()
         .arg("scan")
-        .arg(root)
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(root))
         .arg("--project")
         .arg("/nonexistent/tsconfig.json")
         .output()
@@ -1214,7 +720,8 @@ fn cross_dialect_tsx_imports_ts_resolves_via_cli() {
     let out = assert_cmd::Command::cargo_bin("fxrank")
         .unwrap()
         .arg("scan")
-        .arg(dir.path())
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(dir.path()))
         .output()
         .unwrap();
     assert!(out.status.success());
@@ -1274,7 +781,8 @@ fn project_flag_no_ts_sources_emits_no_tsconfig_diagnostic() {
 
     let out = fxrank()
         .arg("scan")
-        .arg(root)
+        .args(["--files-from", "-"])
+        .write_stdin(file_list(root))
         .arg("--project")
         .arg("/nonexistent/tsconfig.json")
         .output()
@@ -1291,5 +799,970 @@ fn project_flag_no_ts_sources_emits_no_tsconfig_diagnostic() {
         diags.is_empty(),
         "Python-only scan must NOT emit a tsconfig diagnostic when --project is given \
          but no TS files are present; got diagnostics: {diags:?}"
+    );
+}
+
+// ── File-list input: positional files and `--files-from` ──
+
+/// A two-file Rust project: `caller` in one file calls `helper`, which does IO, in the other.
+fn write_two_file_project() -> TempDir {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::write(
+        dir.path().join("caller.rs"),
+        "fn caller() {\n    helper();\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("helper.rs"),
+        "fn helper() {\n    std::fs::write(\"/tmp/x\", b\"y\").unwrap();\n}\n",
+    )
+    .unwrap();
+    dir
+}
+
+/// Runs `fxrank scan <args>` in `dir` with `stdin`, asserts success, returns the JSON.
+fn scan_in(dir: &std::path::Path, args: &[&str], stdin: &str) -> serde_json::Value {
+    let output = fxrank()
+        .current_dir(dir)
+        .arg("scan")
+        .args(args)
+        .write_stdin(stdin)
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(output.status.success(), "scan {args:?} failed: {stdout}");
+    serde_json::from_str(stdout.trim()).expect("valid JSON")
+}
+
+/// The output path of `rel` under `dir`: the absolute path with no symlink.
+fn abs(dir: &std::path::Path, rel: &str) -> String {
+    let dir = dir.canonicalize().expect("canonical dir");
+    dir.join(rel).to_string_lossy().into_owned()
+}
+
+fn hotspot<'a>(json: &'a serde_json::Value, symbol: &str) -> &'a serde_json::Value {
+    json["hotspots"]
+        .as_array()
+        .expect("hotspots array")
+        .iter()
+        .find(|h| h["symbol"] == symbol)
+        .unwrap_or_else(|| panic!("no hotspot {symbol} in {json}"))
+}
+
+#[test]
+fn positional_files_resolve_across_each_other_and_are_roots() {
+    let dir = write_two_file_project();
+    let json = scan_in(dir.path(), &["caller.rs", "helper.rs"], "");
+    let caller = hotspot(&json, "caller");
+    assert_eq!(
+        caller["propagated_max_class"], 7,
+        "caller inherits helper's IO"
+    );
+    assert_eq!(caller["root"], true, "a positional file is a root");
+    assert_eq!(
+        json["scope"]["input"],
+        serde_json::json!(["caller.rs", "helper.rs"])
+    );
+}
+
+#[test]
+fn files_from_list_resolves_across_files_as_context() {
+    let dir = write_two_file_project();
+    std::fs::write(dir.path().join("list.txt"), "caller.rs\n./helper.rs\n").unwrap();
+    let json = scan_in(dir.path(), &["--files-from", "list.txt"], "");
+    let caller = hotspot(&json, "caller");
+    assert_eq!(
+        caller["propagated_max_class"], 7,
+        "caller inherits helper's IO"
+    );
+    assert_eq!(
+        caller["root"], false,
+        "a listed file is context, not a root"
+    );
+    assert_eq!(
+        hotspot(&json, "helper")["path"],
+        abs(dir.path(), "helper.rs")
+    );
+}
+
+#[test]
+fn a_path_named_two_ways_is_one_file_with_one_output_path() {
+    let dir = write_two_file_project();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    std::fs::write(
+        dir.path().join("sub/x.rs"),
+        "fn x() {\n    std::fs::remove_file(\"/tmp/x\").unwrap();\n}\n",
+    )
+    .unwrap();
+    let json = scan_in(
+        dir.path(),
+        &[".//caller.rs", "--files-from", "-"],
+        "././helper.rs\nhelper.rs\nsub/./x.rs\nsub//x.rs\n",
+    );
+    assert_eq!(json["scope"]["files"], 3, "{json}");
+    assert_eq!(
+        hotspot(&json, "caller")["path"],
+        abs(dir.path(), "caller.rs")
+    );
+    assert_eq!(hotspot(&json, "caller")["root"], true);
+    assert_eq!(
+        hotspot(&json, "helper")["path"],
+        abs(dir.path(), "helper.rs")
+    );
+    assert_eq!(hotspot(&json, "x")["path"], abs(dir.path(), "sub/x.rs"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_named_through_a_symlink_or_a_parent_directory_is_one_file() {
+    let dir = write_two_file_project();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    std::os::unix::fs::symlink(dir.path(), dir.path().join("link")).unwrap();
+    let json = scan_in(
+        &dir.path().join("sub"),
+        &["../caller.rs", "--files-from", "-"],
+        "../link/caller.rs\n../link/helper.rs\n../helper.rs\n",
+    );
+    assert_eq!(json["scope"]["files"], 2, "{json}");
+    assert_eq!(
+        hotspot(&json, "caller")["path"],
+        abs(dir.path(), "caller.rs")
+    );
+    assert_eq!(hotspot(&json, "caller")["root"], true);
+    assert_eq!(hotspot(&json, "caller")["propagated_max_class"], 7);
+}
+
+/// The module path of a Python file starts at the outermost package, also when the
+/// scan runs inside that package and the paths do not name it.
+#[test]
+fn a_scan_inside_a_python_package_resolves_its_relative_imports() {
+    let dir = TempDir::new().expect("tempdir");
+    let pkg = dir.path().join("pkg");
+    std::fs::create_dir(&pkg).unwrap();
+    std::fs::write(pkg.join("__init__.py"), "").unwrap();
+    std::fs::write(pkg.join("a.py"), "from .b import f\n\ndef g():\n    f()\n").unwrap();
+    std::fs::write(
+        pkg.join("b.py"),
+        "import os\n\ndef f():\n    os.remove(\"x\")\n",
+    )
+    .unwrap();
+    let json = scan_in(&pkg, &["--files-from", "-"], "__init__.py\na.py\nb.py\n");
+    assert_eq!(hotspot(&json, "g")["propagated_max_class"], 7, "{json}");
+}
+
+/// A scan inside `src/` also names the crate root that is missing from the input.
+#[test]
+fn a_scan_inside_src_names_the_missing_crate_root() {
+    let dir = TempDir::new().expect("tempdir");
+    let src = dir.path().join("src");
+    std::fs::create_dir(&src).unwrap();
+    std::fs::write(src.join("lib.rs"), "mod a;\n").unwrap();
+    std::fs::write(src.join("a.rs"), "fn f() {}\n").unwrap();
+    let json = scan_in(&src, &["a.rs"], "");
+    assert_eq!(missing_paths(&json), vec![abs(&src, "lib.rs")]);
+}
+
+#[test]
+fn a_crlf_list_with_dot_slash_entries_scans_each_file_one_time() {
+    let dir = write_two_file_project();
+    let json = scan_in(
+        dir.path(),
+        &["--files-from", "-"],
+        "caller.rs\r\n./caller.rs\r\nhelper.rs\r\n",
+    );
+    assert_eq!(json["scope"]["files"], 2, "{json}");
+    assert_eq!(json["scope"]["skipped_unsupported"], 0, "{json}");
+    assert_eq!(hotspot(&json, "caller")["propagated_max_class"], 7);
+}
+
+#[test]
+fn a_file_named_two_times_is_scanned_one_time() {
+    let dir = write_two_file_project();
+    let json = scan_in(dir.path(), &["caller.rs", "caller.rs", "helper.rs"], "");
+    assert_eq!(json["scope"]["files"], 2, "{json}");
+    assert_eq!(json["scope"]["functions"], 2, "{json}");
+}
+
+#[test]
+fn a_named_file_with_an_unsupported_extension_is_an_error() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::write(dir.path().join("Cargo.toml"), "[package]\n").unwrap();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .args(["scan", "Cargo.toml"])
+        .output()
+        .expect("process ran");
+    assert!(!output.status.success());
+    let json: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("error output is JSON");
+    let msg = json["error"].as_str().expect("error string");
+    assert!(msg.contains("unsupported file extension"), "{msg}");
+}
+
+#[test]
+fn the_output_does_not_depend_on_the_order_of_the_list() {
+    let dir = write_two_file_project();
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("pkg")).unwrap();
+    std::fs::write(p.join("pkg/__init__.py"), "").unwrap();
+    std::fs::write(
+        p.join("pkg/a.py"),
+        "import os\n\ndef f(p):\n    os.remove(p)\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("pkg/b.py"), "def g(x):\n    return eval(x)\n").unwrap();
+    let files = ["caller.rs", "helper.rs", "pkg/a.py", "pkg/b.py"];
+    let forward = scan_in(p, &["--files-from", "-"], &files.join("\n"));
+    let mut reversed = files;
+    reversed.reverse();
+    let backward = scan_in(p, &["--files-from", "-"], &reversed.join("\n"));
+    assert_eq!(forward, backward);
+    // `pkg/__init__.py` is not in the list, so the output has a diagnostic.
+    assert_eq!(
+        missing_paths(&forward),
+        vec![abs(dir.path(), "pkg/__init__.py")]
+    );
+}
+
+#[test]
+fn an_empty_list_or_a_list_with_nothing_to_scan_is_not_an_error() {
+    let dir = write_two_file_project();
+    std::fs::write(dir.path().join("Cargo.toml"), "[package]\n").unwrap();
+    for list in ["", "\n", "Cargo.toml\nmissing.rs\n"] {
+        let json = scan_in(dir.path(), &["--files-from", "-"], list);
+        assert_eq!(json["scope"]["files"], 0, "{list:?}: {json}");
+    }
+}
+
+#[test]
+fn a_list_line_that_is_not_utf_8_is_skipped_and_counted() {
+    let dir = write_two_file_project();
+    // git prints a file name as raw bytes when `core.quotePath` is false.
+    // Two different lines that are not UTF-8, and one of them two times.
+    let list = b"caller.rs\nsrc/\xff.rs\nsrc/\xfe.rs\nsrc/\xff.rs\nhelper.rs\n".to_vec();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .args(["scan", "--files-from", "-"])
+        .write_stdin(list)
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(output.status.success(), "{stdout}");
+    let json: serde_json::Value = serde_json::from_str(stdout.trim()).expect("valid JSON");
+    assert_eq!(json["scope"]["files"], 2, "{json}");
+    assert_eq!(json["scope"]["skipped_unsupported"], 2, "{json}");
+    assert_eq!(hotspot(&json, "caller")["propagated_max_class"], 7);
+}
+
+#[test]
+fn files_from_stdin_reads_the_list() {
+    let dir = write_two_file_project();
+    let json = scan_in(dir.path(), &["--files-from", "-"], "caller.rs\nhelper.rs\n");
+    assert_eq!(hotspot(&json, "caller")["propagated_max_class"], 7);
+}
+
+#[test]
+fn positional_and_listed_files_mix_and_a_positional_file_stays_a_root() {
+    let dir = write_two_file_project();
+    std::fs::write(dir.path().join("list.txt"), "caller.rs\nhelper.rs\n").unwrap();
+    let json = scan_in(dir.path(), &["caller.rs", "--files-from", "list.txt"], "");
+    assert_eq!(
+        json["scope"]["files"], 2,
+        "a file named twice is scanned once"
+    );
+    assert_eq!(hotspot(&json, "caller")["root"], true);
+    assert_eq!(hotspot(&json, "helper")["root"], false);
+}
+
+#[test]
+fn files_from_skips_and_counts_entries_it_cannot_scan() {
+    let dir = write_two_file_project();
+    std::fs::create_dir(dir.path().join("sub")).unwrap();
+    std::fs::write(dir.path().join("Cargo.toml"), "[package]\n").unwrap();
+    std::fs::write(
+        dir.path().join("list.txt"),
+        "caller.rs\nCargo.toml\nmissing.rs\nsub\n\nhelper.rs\n./Cargo.toml\n./missing.rs\n",
+    )
+    .unwrap();
+    let json = scan_in(dir.path(), &["--files-from", "list.txt"], "");
+    assert_eq!(json["scope"]["files"], 2);
+    // An unsupported extension, a missing path and a directory: 3. The empty line is not an
+    // entry, and an entry that occurs two times is counted one time.
+    assert_eq!(json["scope"]["skipped_unsupported"], 3);
+    assert_eq!(hotspot(&json, "caller")["propagated_max_class"], 7);
+}
+
+#[test]
+fn source_on_stdin_and_a_list_on_stdin_is_an_error() {
+    let output = fxrank()
+        .args(["scan", "-", "--files-from", "-"])
+        .write_stdin("")
+        .output()
+        .expect("process ran");
+    assert!(!output.status.success());
+}
+
+/// A file is scanned because the caller named it. A file name or a directory that looks
+/// like a test (`test_*.py`, `*.test.ts`, `*_test.sh`, `tests/`) does not hide it.
+#[test]
+fn a_named_file_with_a_test_like_name_is_scanned() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::create_dir(dir.path().join("tests")).unwrap();
+    std::fs::write(
+        dir.path().join("tests/test_a.py"),
+        "import os\ndef py_rm(p):\n    os.remove(p)\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("a.test.ts"),
+        "export function tsRm(u: string) { return fetch(u); }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("a_test.sh"),
+        "sh_rm() {\n  rm -rf \"$1\"\n}\n",
+    )
+    .unwrap();
+    let json = scan_in(
+        dir.path(),
+        &["tests/test_a.py", "a.test.ts", "a_test.sh"],
+        "",
+    );
+    for symbol in ["py_rm", "tsRm", "sh_rm"] {
+        assert!(
+            hotspot(&json, symbol)["max_class"].as_u64().unwrap() >= 5,
+            "{symbol}"
+        );
+    }
+    assert_eq!(json["scope"]["skipped_tests"], 0);
+}
+
+/// The diagnostics whose message says that a file is missing from the input.
+fn missing_paths(json: &serde_json::Value) -> Vec<String> {
+    let mut v: Vec<String> = json["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter(|d| {
+            d["error"]
+                .as_str()
+                .unwrap_or("")
+                .contains("not in the input")
+        })
+        .map(|d| d["path"].as_str().unwrap().to_owned())
+        .collect();
+    v.sort();
+    v
+}
+
+/// Cross-file resolution of a Python package needs its `__init__.py` files, and of a
+/// Rust crate its `src/lib.rs` or `src/main.rs`. Without them it fails with no sign, so
+/// the scan names each one that is on disk but not in the input.
+#[test]
+fn a_package_or_crate_root_missing_from_the_input_is_a_diagnostic() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("pkg/sub")).unwrap();
+    std::fs::write(p.join("pkg/__init__.py"), "").unwrap();
+    std::fs::write(p.join("pkg/sub/__init__.py"), "").unwrap();
+    std::fs::write(p.join("pkg/sub/a.py"), "def f():\n    pass\n").unwrap();
+    std::fs::create_dir_all(p.join("krate/src")).unwrap();
+    std::fs::write(p.join("krate/src/lib.rs"), "mod util;\n").unwrap();
+    std::fs::write(p.join("krate/src/util.rs"), "fn g() {}\n").unwrap();
+
+    let partial = scan_in(p, &["pkg/sub/a.py", "krate/src/util.rs"], "");
+    assert_eq!(
+        missing_paths(&partial),
+        vec![
+            abs(p, "krate/src/lib.rs"),
+            abs(p, "pkg/__init__.py"),
+            abs(p, "pkg/sub/__init__.py")
+        ]
+    );
+
+    let whole = scan_in(
+        p,
+        &["--files-from", "-"],
+        "pkg/__init__.py\npkg/sub/__init__.py\npkg/sub/a.py\nkrate/src/lib.rs\nkrate/src/util.rs\n",
+    );
+    assert!(missing_paths(&whole).is_empty(), "{whole}");
+}
+
+#[test]
+fn one_crate_root_in_the_input_is_enough() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("krate/src/bin")).unwrap();
+    std::fs::write(p.join("krate/src/lib.rs"), "mod util;\n").unwrap();
+    std::fs::write(p.join("krate/src/main.rs"), "fn main() {}\n").unwrap();
+    std::fs::write(p.join("krate/src/util.rs"), "fn g() {}\n").unwrap();
+    std::fs::write(p.join("krate/src/bin/tool.rs"), "fn main() {}\n").unwrap();
+    let json = scan_in(p, &["krate/src/lib.rs", "krate/src/util.rs"], "");
+    assert!(missing_paths(&json).is_empty(), "{json}");
+    // A `src/bin/` file is a crate root itself.
+    let json = scan_in(p, &["krate/src/bin/tool.rs"], "");
+    assert!(missing_paths(&json).is_empty(), "{json}");
+}
+
+/// `git ls-files` at the root of a crate gives `src/...` paths, with no directory in front.
+#[test]
+fn a_bin_file_is_its_own_crate_when_the_path_starts_at_src() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src/bin")).unwrap();
+    std::fs::write(
+        p.join("src/lib.rs"),
+        "pub fn helper() {\n    std::fs::write(\"/tmp/x\", b\"y\").unwrap();\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("src/bin/tool.rs"),
+        "fn helper() {}\nfn main() {\n    crate::helper();\n}\n",
+    )
+    .unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "src/lib.rs\nsrc/bin/tool.rs\n");
+    let main = json["hotspots"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|h| h["path"] == abs(p, "src/bin/tool.rs") && h["symbol"] == "main")
+        .expect("main of tool.rs");
+    // In the bin crate, `crate::helper` is the pure helper of tool.rs, not the one of lib.rs.
+    assert!(main["propagated_max_class"].as_u64() < Some(7), "{main}");
+}
+
+#[test]
+fn a_bin_directory_resolves_its_modules_when_the_path_starts_at_src() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src/bin/tool")).unwrap();
+    std::fs::write(p.join("src/lib.rs"), "\n").unwrap();
+    std::fs::write(
+        p.join("src/bin/tool/main.rs"),
+        "mod util;\nfn main() {\n    crate::util::wipe();\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("src/bin/tool/util.rs"),
+        "pub fn wipe() {\n    std::fs::remove_file(\"/tmp/x\").unwrap();\n}\n",
+    )
+    .unwrap();
+    let json = scan_in(
+        p,
+        &["--files-from", "-"],
+        "src/lib.rs\nsrc/bin/tool/main.rs\nsrc/bin/tool/util.rs\n",
+    );
+    assert_eq!(hotspot(&json, "main")["propagated_max_class"], 7, "{json}");
+}
+
+#[test]
+fn a_file_of_a_bin_directory_names_the_main_rs_of_that_directory() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("krate/src/bin/tool")).unwrap();
+    std::fs::write(p.join("krate/src/lib.rs"), "\n").unwrap();
+    std::fs::write(
+        p.join("krate/src/bin/tool/main.rs"),
+        "mod util;\nfn main() {}\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("krate/src/bin/tool/util.rs"), "fn g() {}\n").unwrap();
+    // `src/bin/tool/main.rs` is the crate root of `util.rs`, not `src/lib.rs`.
+    let json = scan_in(p, &["krate/src/bin/tool/util.rs"], "");
+    assert_eq!(
+        missing_paths(&json),
+        vec![abs(p, "krate/src/bin/tool/main.rs")]
+    );
+    let json = scan_in(
+        p,
+        &["krate/src/bin/tool/main.rs", "krate/src/bin/tool/util.rs"],
+        "",
+    );
+    assert!(missing_paths(&json).is_empty(), "{json}");
+}
+
+/// A crate whose `lib.rs` is next to its `Cargo.toml` (no `src/`) is a crate, also when a
+/// directory above it is named `src`, as in a checkout under `~/src/`.
+#[test]
+fn a_crate_without_src_is_a_crate_also_under_a_directory_named_src() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src/proj")).unwrap();
+    std::fs::write(
+        p.join("src/proj/Cargo.toml"),
+        "[package]\nname = \"proj\"\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("src/proj/lib.rs"), "mod a;\nmod b;\n").unwrap();
+    std::fs::write(
+        p.join("src/proj/a.rs"),
+        "pub fn f() {\n    crate::b::h();\n}\npub fn h() {}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("src/proj/b.rs"),
+        "pub fn h() {\n    std::fs::write(\"/tmp/x\", b\"y\").unwrap();\n}\n",
+    )
+    .unwrap();
+    let json = scan_in(
+        p,
+        &["--files-from", "-"],
+        "src/proj/lib.rs\nsrc/proj/a.rs\nsrc/proj/b.rs\n",
+    );
+    assert_eq!(hotspot(&json, "f")["propagated_max_class"], 7, "{json}");
+}
+
+/// The module maps hold absolute paths, so a `--project` path relative to the current
+/// directory must give the same aliases as the absolute path. Through a symlink, the
+/// project and the files must be named the same way.
+#[cfg(unix)]
+#[test]
+fn a_relative_or_symlinked_project_path_resolves_ts_aliases() {
+    let dir = TempDir::new().expect("tempdir");
+    let root = dir.path().join("proj");
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("src/helper.ts"),
+        "export function helper() { fetch('x'); }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("src/caller.ts"),
+        "import { helper } from '@/helper';\nexport function caller() { helper(); }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("tsconfig.json"),
+        r#"{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}"#,
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(&root, dir.path().join("link")).unwrap();
+    let link = dir.path().join("link");
+    let cases = [
+        (root.as_path(), ".", "src/caller.ts\nsrc/helper.ts\n"),
+        (
+            root.as_path(),
+            "tsconfig.json",
+            "src/caller.ts\nsrc/helper.ts\n",
+        ),
+        (
+            dir.path(),
+            link.to_str().unwrap(),
+            "link/src/caller.ts\nlink/src/helper.ts\n",
+        ),
+    ];
+    for (cwd, project, list) in cases {
+        let json = scan_in(cwd, &["--files-from", "-", "--project", project], list);
+        assert_eq!(
+            hotspot(&json, "caller")["propagated_max_class"],
+            7,
+            "--project {project}: {json}"
+        );
+    }
+}
+
+/// tsc reads the aliases from the directory of the `--project` path as given, also when
+/// that `tsconfig.json` is a symlink to a file in another directory.
+#[cfg(unix)]
+#[test]
+fn a_symlinked_tsconfig_file_resolves_aliases_from_its_own_directory() {
+    let dir = TempDir::new().expect("tempdir");
+    let root = dir.path().join("proj");
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir(dir.path().join("shared")).unwrap();
+    std::fs::write(
+        dir.path().join("shared/tsconfig.json"),
+        r#"{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}"#,
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("../shared/tsconfig.json", root.join("tsconfig.json")).unwrap();
+    std::fs::write(
+        root.join("src/helper.ts"),
+        "export function helper() { fetch('x'); }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("src/caller.ts"),
+        "import { helper } from '@/helper';\nexport function caller() { helper(); }\n",
+    )
+    .unwrap();
+    let json = scan_in(
+        &root,
+        &["--files-from", "-", "--project", "tsconfig.json"],
+        "src/caller.ts\nsrc/helper.ts\n",
+    );
+    assert_eq!(
+        hotspot(&json, "caller")["propagated_max_class"],
+        7,
+        "{json}"
+    );
+}
+
+#[test]
+fn a_project_path_that_cannot_be_read_is_absolute_in_its_diagnostic() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::write(dir.path().join("app.ts"), "export function app() {}\n").unwrap();
+    let json = scan_in(
+        dir.path(),
+        &["app.ts", "--project", "./nope/tsconfig.json"],
+        "",
+    );
+    let paths: Vec<&str> = json["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .map(|d| d["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, vec![abs(dir.path(), "nope/tsconfig.json")], "{json}");
+}
+
+/// A file in the input that cannot be read gets its read error, and not also the advice
+/// to add it to the input.
+#[test]
+fn an_input_root_that_cannot_be_read_is_not_called_missing() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir(p.join("pkg")).unwrap();
+    std::fs::write(p.join("pkg/__init__.py"), b"\xff\n").unwrap();
+    std::fs::write(p.join("pkg/a.py"), "def f():\n    pass\n").unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "pkg/__init__.py\npkg/a.py\n");
+    let init = abs(p, "pkg/__init__.py");
+    let diags: Vec<&serde_json::Value> = json["diagnostics"]
+        .as_array()
+        .expect("diagnostics array")
+        .iter()
+        .filter(|d| d["path"] == init.as_str())
+        .collect();
+    assert_eq!(diags.len(), 1, "{json}");
+    assert_eq!(json["scope"]["files"], 2, "{json}");
+    assert_eq!(json["scope"]["parsed"], 1, "{json}");
+}
+
+/// The hint of the directory error is a command that an agent can run as it is: git
+/// must not read a directory name that starts with `-` as an option.
+#[test]
+fn the_directory_hint_ends_the_git_options_before_the_directory() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::create_dir(dir.path().join("-x")).unwrap();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .args(["scan", "--", "-x"])
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(stdout.contains("ls-files -- -x | fxrank"), "{stdout}");
+}
+
+/// The hint of the directory error is a command that an agent can run as it is.
+#[test]
+fn the_directory_hint_quotes_a_directory_name_for_the_shell() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::create_dir(dir.path().join("my src")).unwrap();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .args(["scan", "my src"])
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        stdout.contains("ls-files -- 'my src' | fxrank scan --files-from -"),
+        "{stdout}"
+    );
+}
+
+/// The output path is a JSON string, so a named file whose path is not UTF-8 is an
+/// error, as a missing named file is. Two such names must not become one file.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_named_file_whose_path_is_not_utf_8_is_an_error() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = TempDir::new().expect("tempdir");
+    let name = std::ffi::OsStr::from_bytes(b"a\xff.rs");
+    std::fs::write(dir.path().join(name), "fn f() {}\n").unwrap();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .arg("scan")
+        .arg(name)
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(!output.status.success(), "{stdout}");
+    assert!(stdout.contains("not UTF-8"), "{stdout}");
+}
+
+/// A file of a src-less crate is not in a `src/` of its crate, so a `lib.rs` in a
+/// directory named `src` above the crate is not its crate root.
+#[test]
+fn a_src_less_crate_under_src_does_not_ask_for_a_lib_rs_above_it() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("src/proj")).unwrap();
+    std::fs::write(p.join("src/lib.rs"), "\n").unwrap();
+    std::fs::write(
+        p.join("src/proj/Cargo.toml"),
+        "[package]\nname = \"proj\"\n",
+    )
+    .unwrap();
+    std::fs::write(p.join("src/proj/lib.rs"), "mod a;\n").unwrap();
+    std::fs::write(p.join("src/proj/a.rs"), "fn f() {}\n").unwrap();
+    let json = scan_in(p, &["src/proj/lib.rs", "src/proj/a.rs"], "");
+    assert!(missing_paths(&json).is_empty(), "{json}");
+}
+
+/// The output path is the name of the file, so a symlink with a UTF-8 name to a path that
+/// is not UTF-8 is scanned under its own name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_listed_symlink_to_a_path_that_is_not_utf_8_is_scanned_under_its_name() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    let bad = p.join(std::ffi::OsStr::from_bytes(b"bad\xff"));
+    std::fs::create_dir(&bad).unwrap();
+    std::fs::write(bad.join("a.rs"), "fn f() {}\n").unwrap();
+    std::os::unix::fs::symlink(bad.join("a.rs"), p.join("l1.rs")).unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "l1.rs\n");
+    assert_eq!(json["scope"]["files"], 1, "{json}");
+    assert_eq!(hotspot(&json, "f")["path"], abs(p, "l1.rs"), "{json}");
+}
+
+/// The name of a file decides its language, as the frontends read it, also for a symlink
+/// to a file with no extension. The order of the list does not change how a file is
+/// parsed.
+#[cfg(unix)]
+#[test]
+fn the_name_of_a_symlink_decides_its_language() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::write(p.join("plain.ts"), "export function g(): void {}\n").unwrap();
+    std::fs::write(
+        p.join("view"),
+        "export function View() { return <div />; }\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink(p.join("view"), p.join("view.tsx")).unwrap();
+    for list in ["plain.ts\nview.tsx\n", "view.tsx\nplain.ts\n"] {
+        let json = scan_in(p, &["--files-from", "-"], list);
+        assert_eq!(json["scope"]["skipped_unsupported"], 0, "{json}");
+        assert_eq!(json["scope"]["parsed"], 2, "{json}");
+        assert!(json["diagnostics"].as_array().unwrap().is_empty(), "{json}");
+    }
+    // A name with no extension is an error, also when its target has one.
+    std::os::unix::fs::symlink(p.join("plain.ts"), p.join("plain")).unwrap();
+    let output = fxrank()
+        .current_dir(p)
+        .args(["scan", "plain"])
+        .output()
+        .expect("process ran");
+    let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+    assert!(
+        stdout.contains("unsupported file extension: plain\""),
+        "{stdout}"
+    );
+}
+
+/// `--no-resolve` makes no cross-file links, so no file is missing for them.
+#[test]
+fn no_resolve_asks_for_no_missing_root() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir(p.join("pkg")).unwrap();
+    std::fs::write(p.join("pkg/__init__.py"), "").unwrap();
+    std::fs::write(p.join("pkg/a.py"), "def f():\n    pass\n").unwrap();
+    let json = scan_in(p, &["--no-resolve", "pkg/a.py"], "");
+    assert!(missing_paths(&json).is_empty(), "{json}");
+}
+
+/// A list entry that cannot be resolved (here ENOTDIR) is one entry when it is listed two
+/// times, as a missing entry is.
+#[test]
+fn a_repeated_entry_that_cannot_be_resolved_counts_one_time() {
+    let dir = TempDir::new().expect("tempdir");
+    std::fs::write(dir.path().join("a.rs"), "fn f() {}\n").unwrap();
+    let json = scan_in(
+        dir.path(),
+        &["--files-from", "-"],
+        "a.rs/x.rs\n./a.rs/x.rs\n",
+    );
+    assert_eq!(json["scope"]["skipped_unsupported"], 1, "{json}");
+}
+
+/// git reads a pathspec that starts with `:` as magic (`:(exclude)x`), and `*`, `?`
+/// and `[` as glob characters. So the hint names such a directory as a literal pathspec.
+#[test]
+fn the_directory_hint_names_a_special_name_as_a_literal_pathspec() {
+    let dir = TempDir::new().expect("tempdir");
+    for (name, hint) in [
+        (":x", "ls-files -- ':(literal):x' | fxrank"),
+        ("cra*", "ls-files -- ':(literal)cra*' | fxrank"),
+    ] {
+        std::fs::create_dir(dir.path().join(name)).unwrap();
+        let output = fxrank()
+            .current_dir(dir.path())
+            .args(["scan", name])
+            .output()
+            .expect("process ran");
+        let stdout = String::from_utf8(output.stdout).expect("utf-8 stdout");
+        assert!(stdout.contains(hint), "{stdout}");
+    }
+}
+
+/// A module file keeps its place in the crate where it is named, also when it is a
+/// symlink to a file outside the crate, as rustc reads it.
+#[cfg(unix)]
+#[test]
+fn a_symlinked_module_file_keeps_its_place_in_the_crate() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("c/src")).unwrap();
+    std::fs::create_dir(p.join("shared")).unwrap();
+    std::fs::write(p.join("c/Cargo.toml"), "[package]\nname = \"c\"\n").unwrap();
+    std::fs::write(
+        p.join("shared/foo.rs"),
+        "pub fn w() {\n    std::fs::write(\"/tmp/x\", b\"y\").unwrap();\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        p.join("c/src/lib.rs"),
+        "mod foo;\npub fn a() {\n    crate::foo::w();\n}\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("../../shared/foo.rs", p.join("c/src/foo.rs")).unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "c/src/lib.rs\nc/src/foo.rs\n");
+    assert_eq!(hotspot(&json, "a")["propagated_max_class"], 7, "{json}");
+    assert_eq!(
+        hotspot(&json, "w")["path"],
+        abs(p, "c/src/foo.rs"),
+        "{json}"
+    );
+}
+
+/// A crate root that is a symlink is in the input under the name it is listed by, so the
+/// scan does not ask for it.
+#[cfg(unix)]
+#[test]
+fn a_symlinked_crate_root_in_the_input_is_not_called_missing() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("c/src")).unwrap();
+    std::fs::create_dir(p.join("shared")).unwrap();
+    std::fs::write(p.join("c/Cargo.toml"), "[package]\nname = \"c\"\n").unwrap();
+    std::fs::write(p.join("shared/lib.rs"), "mod a;\n").unwrap();
+    std::fs::write(p.join("c/src/a.rs"), "pub fn f() {}\n").unwrap();
+    std::os::unix::fs::symlink("../../shared/lib.rs", p.join("c/src/lib.rs")).unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "c/src/lib.rs\nc/src/a.rs\n");
+    assert!(missing_paths(&json).is_empty(), "{json}");
+}
+
+/// A skipped entry does not take the place of a later name of the same file: the file is
+/// scanned in each list order. `git ls-files` sorts `bin/deploy` (a symlink with no
+/// extension) before `scripts/deploy.sh`.
+#[cfg(unix)]
+#[test]
+fn a_skipped_entry_does_not_hide_a_later_name_of_the_same_file() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir(p.join("bin")).unwrap();
+    std::fs::create_dir(p.join("scripts")).unwrap();
+    std::fs::write(
+        p.join("scripts/deploy.sh"),
+        "deploy() {\n  rm -rf /tmp/x\n}\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("../scripts/deploy.sh", p.join("bin/deploy")).unwrap();
+    std::fs::write(p.join("x.rs"), "fn f() {}\n").unwrap();
+    for list in [
+        "bin/deploy\nscripts/deploy.sh\nmissing/../x.rs\nx.rs\n",
+        "x.rs\nmissing/../x.rs\nscripts/deploy.sh\nbin/deploy\n",
+    ] {
+        let json = scan_in(p, &["--files-from", "-"], list);
+        assert_eq!(json["scope"]["files"], 2, "{list}: {json}");
+        assert_eq!(json["scope"]["skipped_unsupported"], 2, "{list}: {json}");
+    }
+}
+/// A named path under a directory without search permission exists, so the error gives
+/// the real cause, not "path not found".
+#[cfg(unix)]
+#[test]
+fn a_named_path_that_cannot_be_reached_is_not_called_not_found() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = TempDir::new().expect("tempdir");
+    let locked = dir.path().join("locked");
+    std::fs::create_dir(&locked).unwrap();
+    std::fs::write(locked.join("a.rs"), "fn f() {}\n").unwrap();
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    let output = fxrank()
+        .current_dir(dir.path())
+        .args(["scan", "locked/a.rs"])
+        .output()
+        .expect("process ran");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert!(!output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout).into_owned()
+        + &String::from_utf8_lossy(&output.stderr);
+    assert!(!text.contains("path not found"), "{text}");
+    assert!(text.contains("ermission denied"), "{text}");
+}
+
+/// After a symlink, `..` goes up from the real directory, but the path text loses it.
+/// Such a path names a different file, so it is not scanned under that name, and it
+/// does not hide the file that the name gives.
+#[cfg(unix)]
+#[test]
+fn a_path_whose_name_is_another_file_after_dot_dot_is_skipped() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("t/deep")).unwrap();
+    std::fs::write(p.join("t/x.rs"), "fn wrong() {}\n").unwrap();
+    std::fs::write(
+        p.join("x.rs"),
+        "fn r() { std::fs::write(\"a\", \"b\").unwrap(); }\n",
+    )
+    .unwrap();
+    std::os::unix::fs::symlink("t/deep", p.join("link")).unwrap();
+    for list in ["link/../x.rs\nx.rs\n", "x.rs\nlink/../x.rs\n"] {
+        let json = scan_in(p, &["--files-from", "-"], list);
+        assert_eq!(json["scope"]["files"], 1, "{list}: {json}");
+        assert_eq!(json["scope"]["skipped_unsupported"], 1, "{list}: {json}");
+        assert_eq!(
+            hotspot(&json, "r")["path"],
+            abs(p, "x.rs"),
+            "{list}: {json}"
+        );
+    }
+    let output = fxrank()
+        .current_dir(p)
+        .args(["scan", "link/../x.rs"])
+        .output()
+        .expect("process ran");
+    assert!(!output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout).into_owned()
+        + &String::from_utf8_lossy(&output.stderr);
+    assert!(text.contains("link/../x.rs"), "{text}");
+}
+
+/// The same rule when the name without `..` gives no file: the path still does not name
+/// the file that it opens.
+#[cfg(unix)]
+#[test]
+fn a_path_whose_name_is_no_file_after_dot_dot_is_skipped() {
+    let dir = TempDir::new().expect("tempdir");
+    let p = dir.path();
+    std::fs::create_dir_all(p.join("t/deep")).unwrap();
+    std::fs::write(p.join("t/x.rs"), "fn opened() {}\n").unwrap();
+    std::os::unix::fs::symlink("t/deep", p.join("link")).unwrap();
+    let json = scan_in(p, &["--files-from", "-"], "link/../x.rs\n");
+    assert_eq!(json["scope"]["files"], 0, "{json}");
+    assert_eq!(json["scope"]["skipped_unsupported"], 1, "{json}");
+    let output = fxrank()
+        .current_dir(p)
+        .args(["scan", "link/../x.rs"])
+        .output()
+        .expect("process ran");
+    assert!(!output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        text.contains("link/../x.rs does not name the file that it opens"),
+        "{text}"
     );
 }

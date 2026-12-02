@@ -5413,11 +5413,13 @@ expression: pretty
     ],
     "files": 30,
     "functions": 161,
-    "input": "crates/fxrank-lang-ts/tests/fixtures/",
+    "input": [
+      "-"
+    ],
     "parsed": 30,
     "risk_features": [],
-    "skipped_excluded": 0,
-    "skipped_tests": 0
+    "skipped_tests": 0,
+    "skipped_unsupported": 0
   },
   "summary": {
     "confidence": 0.6,

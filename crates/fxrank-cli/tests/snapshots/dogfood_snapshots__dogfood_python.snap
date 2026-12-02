@@ -1059,122 +1059,6 @@ expression: pretty
     {
       "async_boundary": false,
       "await_count": 0,
-      "confidence": 1.0,
-      "effects": [
-        {
-          "class": 4,
-          "col": 12,
-          "evidence": "assert — stripped under -O",
-          "kind": "panic",
-          "line": 47,
-          "tier": "exact",
-          "weight": 5
-        }
-      ],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:45:5:test_helper",
-      "inherited": [],
-      "line": 45,
-      "max_class": 4,
-      "own_score": 5.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
-      "propagated_max_class": 4,
-      "propagated_score": 5.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_helper"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [
-        {
-          "class": 4,
-          "col": 0,
-          "evidence": "assert — stripped under -O",
-          "kind": "panic",
-          "line": 0,
-          "tier": "exact",
-          "weight": 5
-        }
-      ],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:7:5:test_something",
-      "inherited": [],
-      "line": 7,
-      "max_class": 4,
-      "own_score": 5.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
-      "propagated_max_class": 4,
-      "propagated_score": 5.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_something"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [
-        {
-          "class": 4,
-          "col": 12,
-          "evidence": "assert — stripped under -O",
-          "kind": "panic",
-          "line": 2,
-          "tier": "exact",
-          "weight": 5
-        }
-      ],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:1:5:test_one",
-      "inherited": [],
-      "line": 1,
-      "max_class": 4,
-      "own_score": 5.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
-      "propagated_max_class": 4,
-      "propagated_score": 5.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_one"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [
-        {
-          "class": 4,
-          "col": 0,
-          "evidence": "assert — stripped under -O",
-          "kind": "panic",
-          "line": 0,
-          "tier": "exact",
-          "weight": 5
-        }
-      ],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:5:9:test_method",
-      "inherited": [],
-      "line": 5,
-      "max_class": 4,
-      "own_score": 5.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
-      "propagated_max_class": 4,
-      "propagated_score": 5.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_method"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
       "confidence": 0.6,
       "effects": [
         {
@@ -2483,63 +2367,6 @@ expression: pretty
       "confidence": 1.0,
       "effects": [],
       "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:11:9:test_render",
-      "inherited": [],
-      "line": 11,
-      "max_class": 0,
-      "own_score": 0.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
-      "propagated_max_class": 0,
-      "propagated_score": 0.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_render"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:13:9:helper",
-      "inherited": [],
-      "line": 13,
-      "max_class": 0,
-      "own_score": 0.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
-      "propagated_max_class": 0,
-      "propagated_score": 0.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "helper"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:18:9:test_case",
-      "inherited": [],
-      "line": 18,
-      "max_class": 0,
-      "own_score": 0.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
-      "propagated_max_class": 0,
-      "propagated_score": 0.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_case"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [],
-      "external_reaches": [],
       "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:4:5:normal_function",
       "inherited": [],
       "line": 4,
@@ -2685,25 +2512,6 @@ expression: pretty
       "risk_weight": 0,
       "root": false,
       "symbol": "plain_setattr"
-    },
-    {
-      "async_boundary": false,
-      "await_count": 0,
-      "confidence": 1.0,
-      "effects": [],
-      "external_reaches": [],
-      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:10:9:test_case",
-      "inherited": [],
-      "line": 10,
-      "max_class": 0,
-      "own_score": 0.0,
-      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
-      "propagated_max_class": 0,
-      "propagated_score": 0.0,
-      "risk_features": [],
-      "risk_weight": 0,
-      "root": false,
-      "symbol": "test_case"
     },
     {
       "async_boundary": false,
@@ -2928,12 +2736,14 @@ expression: pretty
       }
     ],
     "files": 16,
-    "functions": 99,
-    "input": "crates/fxrank-lang-python/tests/fixtures/",
+    "functions": 91,
+    "input": [
+      "-"
+    ],
     "parsed": 16,
     "risk_features": [],
-    "skipped_excluded": 0,
-    "skipped_tests": 0
+    "skipped_tests": 8,
+    "skipped_unsupported": 0
   },
   "summary": {
     "confidence": 0.6,

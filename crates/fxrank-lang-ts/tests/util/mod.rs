@@ -9,12 +9,11 @@ use fxrank_lang_ts::source::Lang;
 /// Parse `src` as `.tsx`, run the full two-pass `TsFrontend::analyze`, and
 /// return the resulting hotspots (`output.functions`).
 ///
-/// Non-test path (`c.tsx`), `include_tests: false` — exercises the same code
+/// Path `c.tsx` — exercises the same code
 /// path the CLI drives for ordinary app source.
 pub fn analyze_tsx(src: &str) -> Vec<Hotspot> {
     let frontend = TsFrontend {
         lang: Lang::Tsx,
-        include_tests: false,
         tsconfig: None,
     };
     let files = [SourceFile {
@@ -32,7 +31,6 @@ pub fn analyze_tsx(src: &str) -> Vec<Hotspot> {
 pub fn analyze_tsx_records(src: &str) -> Vec<UnitRecord> {
     let frontend = TsFrontend {
         lang: Lang::Tsx,
-        include_tests: false,
         tsconfig: None,
     };
     let files = [SourceFile {

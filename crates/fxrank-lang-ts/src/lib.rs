@@ -13,30 +13,9 @@ pub mod tsconfig;
 
 use std::collections::{HashMap, HashSet};
 
-use fxrank_core::CorpusProfile;
 use fxrank_core::frontend::{Frontend, FrontendOutput, Language, SourceFile};
 use fxrank_core::model::{Diagnostic, Hotspot};
 use fxrank_core::record::CallSiteRef;
-
-/// TypeScript/JavaScript corpus hygiene.
-///
-/// `__mocks__` is a directory → placed in `prune_dirs` (channel honesty).
-/// Behaviorally identical under the flat union — a bare literal prunes+excludes
-/// either way — but this keeps `exclude_file_globs` = "things that never prune a dir".
-pub const CORPUS_PROFILE: CorpusProfile = CorpusProfile {
-    prune_dirs: &["node_modules", "__mocks__"],
-    exclude_file_globs: &[
-        "*.min.js",
-        "*.min.mjs",
-        "*.min.cjs",
-        "*.stories.*",
-        "mockServiceWorker.js",
-        "jest.setup.*",
-        "jest.config.*",
-    ],
-    test_file_globs: &["*.test.*", "*.spec.*", "__tests__"],
-    prune_marker_files: &[],
-};
 
 use crate::functions::FnUnit;
 use crate::imports::{ImportTable, ModuleBindings};
@@ -55,13 +34,8 @@ use crate::tsconfig::TsConfig;
 /// `lang` is the per-instance **fallback** dialect, used only for an
 /// extension-less path (stdin); since #41 `analyze` derives each file's dialect
 /// from its own extension, so a single `TsFrontend` handles a mixed `.ts`/`.tsx`
-/// batch and the `module_map` spans both dialects. When `include_tests` is
-/// `false` (the default), whole files whose path
-/// contains `.test.` or `.spec.` (e.g. `foo.test.ts`, `bar.spec.tsx`) or any
-/// path segment equals `__tests__` are skipped; their unit count is tallied in
-/// `FrontendOutput::skipped_tests`. JS/TS convention keeps tests in separate
-/// files, so skipping is by file path (not by detecting `describe`/`it` inside
-/// app code), mirroring the Rust frontend's `skipped_tests` contract.
+/// batch and the `module_map` spans both dialects. The TS frontend skips no test
+/// code: JS/TS keeps tests in separate files.
 ///
 /// When `tsconfig` is `Some(cfg)`, the module map is built with alias resolution
 /// from the parsed tsconfig (`paths`/`baseUrl`). When `None` (the default), only
@@ -69,17 +43,12 @@ use crate::tsconfig::TsConfig;
 #[derive(Default)]
 pub struct TsFrontend {
     pub lang: Lang,
-    pub include_tests: bool,
     pub tsconfig: Option<TsConfig>,
 }
 
 impl Frontend for TsFrontend {
     fn language(&self) -> Language {
         Language::Ts
-    }
-
-    fn corpus_profile(&self) -> CorpusProfile {
-        CORPUS_PROFILE
     }
 
     fn analyze(&self, files: &[SourceFile]) -> FrontendOutput {
@@ -118,49 +87,40 @@ impl Frontend for TsFrontend {
                     let imports = ImportTable::from_module(&module);
                     let module_bindings = imports::module_bindings(&module, scope);
                     let units = functions::collect(&module, &source.path, &lines);
-                    if !self.include_tests && is_test_file(&source.path) {
-                        output.skipped_tests += units.len();
-                    } else {
-                        analyze_units(
-                            &units,
-                            &imports,
-                            &module_bindings,
-                            &lines,
-                            &module_map,
-                            &mut output.functions,
-                            &mut output.records,
-                        );
+                    analyze_units(
+                        &units,
+                        &imports,
+                        &module_bindings,
+                        &lines,
+                        &module_map,
+                        &mut output.functions,
+                        &mut output.records,
+                    );
 
-                        // Module-init unit: score the top-level executable
-                        // statements as a synthetic `<module>` unit. Emitted
-                        // only when the module has ≥1 effect (import-time IO,
-                        // effectful top-level call, etc.). A pure module
-                        // (imports + function declarations only) produces no
-                        // `<module>` entry. This runs AFTER analyze_units so
-                        // it does not interfere with the React two-pass.
-                        //
-                        // `is_root` is set by the CLI for explicit-file entries;
-                        // the frontend always emits `false`.
-                        if let Some(init_unit) = functions::module_init_unit(&module, &source.path)
-                        {
-                            let h = detect::analyze_unit(
+                    // Module-init unit: score the top-level executable
+                    // statements as a synthetic `<module>` unit. Emitted
+                    // only when the module has ≥1 effect (import-time IO,
+                    // effectful top-level call, etc.). A pure module
+                    // (imports + function declarations only) produces no
+                    // `<module>` entry. This runs AFTER analyze_units so
+                    // it does not interfere with the React two-pass.
+                    //
+                    // `is_root` is set by the CLI for explicit-file entries;
+                    // the frontend always emits `false`.
+                    if let Some(init_unit) = functions::module_init_unit(&module, &source.path) {
+                        let h =
+                            detect::analyze_unit(&init_unit, &imports, &lines, &module_bindings);
+                        if !h.effects.is_empty() {
+                            let rec = detect::record_from_hotspot(
                                 &init_unit,
+                                &h,
                                 &imports,
                                 &lines,
-                                &module_bindings,
+                                &[],
+                                &module_map,
                             );
-                            if !h.effects.is_empty() {
-                                let rec = detect::record_from_hotspot(
-                                    &init_unit,
-                                    &h,
-                                    &imports,
-                                    &lines,
-                                    &[],
-                                    &module_map,
-                                );
-                                output.records.push(rec);
-                                output.functions.push(h);
-                            }
+                            output.records.push(rec);
+                            output.functions.push(h);
                         }
                     }
                 }
@@ -362,32 +322,9 @@ fn analyze_units(
     }
 }
 
-/// Return `true` if `path` identifies a test file by convention.
-///
-/// Delegates to a `CorpusMatcher` built from `CORPUS_PROFILE.test_file_globs`:
-/// - `*.test.*` / `*.spec.*` match by base-name glob (e.g. `foo.test.ts`), OR
-/// - `__tests__` as a bare literal matches any path segment (e.g. `src/__tests__/foo.ts`).
-///
-/// Only these two well-established JS/TS conventions are checked. Stdin
-/// (`"stdin"`) and ordinary `.ts`/`.js` files are never test files.
-pub fn is_test_file(path: &str) -> bool {
-    use std::sync::OnceLock;
-    static M: OnceLock<fxrank_core::CorpusMatcher> = OnceLock::new();
-    M.get_or_init(|| fxrank_core::CorpusMatcher::test_matcher(CORPUS_PROFILE.test_file_globs))
-        .matches_test_file(path)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn corpus_profile_method_returns_const() {
-        use fxrank_core::frontend::Frontend;
-        let p = TsFrontend::default().corpus_profile();
-        assert_eq!(p.prune_dirs, CORPUS_PROFILE.prune_dirs);
-        assert_eq!(p.test_file_globs, CORPUS_PROFILE.test_file_globs);
-    }
 
     /// Parse `src` as TSX, run the full `analyze_units` two-pass, and return
     /// `(hotspots, records)`.
@@ -846,27 +783,5 @@ mod tests {
             f.contained,
             f.escapes()
         );
-    }
-
-    #[test]
-    fn is_test_file_characterization() {
-        for p in [
-            "a.test.ts",
-            "a.spec.tsx",
-            "x.b.test.js",
-            "src/__tests__/a.ts",
-            "a/__tests__/b/c.ts",
-        ] {
-            assert!(is_test_file(p), "expected test file: {p}");
-        }
-        for p in [
-            "app.ts",
-            "src/app.tsx",
-            "my.test.project/app.ts",
-            "testdata.ts",
-            "a.contest.ts",
-        ] {
-            assert!(!is_test_file(p), "expected NON-test file: {p}");
-        }
     }
 }

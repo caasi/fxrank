@@ -28,7 +28,7 @@ pub fn parse(jsonc: &str, config_dir: &str) -> TsConfig {
     };
     let co = value.get("compilerOptions");
     // Effective base: config_dir + baseUrl (if any), cleaned. C1: clean_dir collapses
-    // a `.`/`""`/leading-`./` base so `scan src --project .` resolves (config_dir=".").
+    // a `.`/`""`/leading-`./` base so a relative config_dir "." resolves.
     let base = match co.and_then(|c| c.get("baseUrl")).and_then(|b| b.as_str()) {
         Some(b) => clean_join(config_dir, b),
         None => clean_dir(config_dir),
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn parses_real_shape_no_baseurl_relative_dir() {
         // The REAL omni shape (C2): NO baseUrl, target with leading `./`, and a
-        // RELATIVE config_dir "." (the `scan src --project .` case).
+        // RELATIVE config_dir "." (a relative `--project .`).
         let jsonc = r#"{
             // project config
             "compilerOptions": {

@@ -5,8 +5,7 @@
 // independently of the snapshot text so that any regression breaks loudly.
 //
 // The file is reported under the logical path `"dogfood.py"` (not the real
-// `tests/fixtures/dogfood.py`) so the `tests/` segment in the real path does not
-// trigger the path-based test-file skip.
+// `tests/fixtures/dogfood.py`), so the snapshot shows a short path.
 
 use fxrank_core::frontend::{Frontend, SourceFile};
 use fxrank_core::model::{Report, Scope};
@@ -14,8 +13,7 @@ use fxrank_lang_python::PythonFrontend;
 
 /// Analyze `tests/fixtures/<name>.py` end-to-end (`PythonFrontend` → `Report::build`),
 /// reporting it under the logical path `"<name>.py"` (not the real
-/// `tests/fixtures/<name>.py`) so the `tests/` segment of the real filesystem
-/// path does not trigger the path-based test-file skip. Shared by every
+/// `tests/fixtures/<name>.py`), so the snapshot shows a short path. Shared by every
 /// fixture-driven snapshot test in this file — `analyze_dogfood` is a thin
 /// wrapper kept for its existing call site's readability.
 fn analyze_fixture(name: &str, include_tests: bool) -> Report {
@@ -31,14 +29,14 @@ fn analyze_fixture(name: &str, include_tests: bool) -> Report {
         text,
     }]);
     let scope = Scope {
-        input: logical_path.clone(),
+        input: vec![logical_path.clone()],
         files: 1,
         // Derive parsed from the frontend output so a future parse regression on
         // the fixture is reflected, rather than hard-coding success.
         parsed: 1usize.saturating_sub(output.diagnostics.iter().filter(|d| !d.parsed).count()),
         functions: output.functions.len(),
         skipped_tests: output.skipped_tests,
-        skipped_excluded: 0,
+        skipped_unsupported: 0,
         risk_features: output.module_risks,
         external_reaches: vec![],
     };

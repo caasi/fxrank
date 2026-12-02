@@ -20,4 +20,4 @@ jobs:
       - run: cargo build -p fxrank --no-default-features --features python   # slim Python-only build
       - run: cargo build -p fxrank --no-default-features --features shell    # slim Shell-only build
       - run: cargo build -p fxrank --no-default-features                     # no-frontend build still compiles
-      - run: cargo run -p fxrank -- scan crates/ > /dev/null                 # dogfood: tool runs over its own source
+      - run: git -c core.quotePath=false ls-files crates | cargo run -p fxrank -- scan --files-from - > /dev/null  # dogfood: tool runs over its own source

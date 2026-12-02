@@ -24,24 +24,36 @@ struct Cli {
 enum Cmd {
     /// Analyze source files and emit a ranked JSON report to stdout.
     Scan {
-        /// File or directory to scan. Omit (or pass `-`) to read from stdin.
-        path: Option<PathBuf>,
+        /// Files to scan; their units are roots. A directory is an error: name its files,
+        /// for example with `--files-from`. Omit all inputs (or pass `-` alone) to read
+        /// source text from stdin. Cross-file resolution needs each Python `__init__.py`
+        /// and Rust crate root of the input files: one of `src/lib.rs` and `src/main.rs`,
+        /// or, for a file in `src/bin/<name>/`, `src/bin/<name>/main.rs`. A diagnostic
+        /// names each one that is on disk but not in the input (not with `--no-resolve`).
+        /// A path with `..` after a symlink, which does not name the file that it opens
+        /// once the `..` is removed, is an error.
+        paths: Vec<PathBuf>,
+        /// Read more files to scan from a list, one path per line (`-` = stdin). Listed
+        /// files are context, not roots. An entry whose path is missing, not reachable,
+        /// not a regular file, not UTF-8, of an unsupported extension, or does not name
+        /// the file that it opens once its `..` is removed is skipped and counted in
+        /// `scope.skipped_unsupported`. A file that cannot be read gets a
+        /// diagnostic. Example:
+        /// `git -c core.quotePath=false ls-files | fxrank scan --files-from -`.
+        #[arg(long, value_name = "FILE")]
+        files_from: Option<PathBuf>,
         /// Limit output to the top-N hotspots (summary still covers all).
         #[arg(long, short = 'n')]
         limit: Option<usize>,
-        /// Include test functions and modules in the analysis (skipped by default).
+        /// Include test code that is inside a file: Rust `#[test]` functions and
+        /// `#[cfg(test)]` items, Python `test_*` functions and test-class methods. Skipped
+        /// by default. A file is always scanned when it is in the input, also a test file.
         #[arg(long, short = 't')]
         include_tests: bool,
         /// Language dialect for stdin (`ts`, `tsx`, `js`, `jsx`, `python`, `shell`). Only
-        /// meaningful for stdin; for files/directories the extension decides the frontend.
+        /// meaningful for stdin; for a file, the extension decides the frontend.
         #[arg(long, short = 'L')]
         lang: Option<String>,
-        /// Patterns to skip during directory scans (comma-separated; REPLACES the
-        /// default union of the enabled frontends' corpus profiles when provided).
-        /// Classified by `/` (spec 004): no-`/` literal prunes a dir + excludes a file;
-        /// no-`/` glob excludes files only; `/`-bearing glob filters files by path.
-        #[arg(long, short = 'e', value_delimiter = ',')]
-        exclude: Option<Vec<String>>,
         /// Skip cross-file resolution + propagation; emit per-file own scores only.
         #[arg(long, short = 'R')]
         no_resolve: bool,
@@ -79,21 +91,21 @@ struct RoutedSource {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let Cmd::Scan {
-        path,
+        paths,
+        files_from,
         limit,
         include_tests,
         lang,
-        exclude,
         no_resolve,
         project,
     } = cli.cmd;
 
     match run_scan(
-        path,
+        paths,
+        files_from,
         limit,
         include_tests,
         lang,
-        exclude,
         no_resolve,
         project,
     ) {
@@ -124,26 +136,26 @@ fn partition_by_language(records: Vec<UnitRecord>) -> HashMap<Language, Vec<Unit
     by_lang
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_scan(
-    path: Option<PathBuf>,
+    paths: Vec<PathBuf>,
+    files_from: Option<PathBuf>,
     limit: Option<usize>,
     include_tests: bool,
     lang: Option<String>,
-    exclude: Option<Vec<String>>,
     no_resolve: bool,
     project: Option<PathBuf>,
 ) -> Result<Report, String> {
     // Accumulated read-error diagnostics (files that exist but couldn't be read).
     let mut read_errors: Vec<Diagnostic> = Vec::new();
-    let mut skipped_excluded = 0usize; // 0 for stdin/single-file (no-op)
 
-    // `-` is the conventional "read stdin" path; treat it like an omitted path.
-    let is_stdin = match &path {
-        None => true,
-        Some(p) => p.as_os_str() == "-",
-    };
+    let dash = paths.iter().any(|p| p.as_os_str() == "-");
+    if dash && (paths.len() > 1 || files_from.is_some()) {
+        return Err("`-` (source text on stdin) cannot be combined with other inputs".into());
+    }
+    let is_stdin = dash || (paths.is_empty() && files_from.is_none());
+    let mut skipped_unsupported = 0usize;
 
-    // `--lang` is only valid for stdin; for a real file/dir the extension decides.
     if lang.is_some() && !is_stdin {
         return Err(
             "--lang is only valid when reading from stdin; for files the extension determines the language".into()
@@ -152,10 +164,10 @@ fn run_scan(
 
     // Build `explicit_files`: the set of path strings that were passed as explicit
     // FILE arguments (or stdin). Units whose `path` is in this set are roots; units
-    // discovered by walking a directory are NOT roots (they are resolution context).
+    // of a `--files-from` file are NOT roots (they are resolution context).
     let mut explicit_files: HashSet<String> = HashSet::new();
 
-    let (input_label, routed) = if is_stdin {
+    let (input, routed) = if is_stdin {
         // Read all of stdin into one synthetic SourceFile.
         let mut text = String::new();
         std::io::stdin()
@@ -188,49 +200,126 @@ fn run_scan(
                 }
             }
         };
-        ("stdin".to_owned(), vec![RoutedSource { source, route }])
+        (
+            vec!["stdin".to_owned()],
+            vec![RoutedSource { source, route }],
+        )
     } else {
-        let p = path.expect("path present when not stdin");
-        if !p.exists() {
-            return Err(format!("path not found: {}", p.display()));
+        let mut labels = Vec::new();
+        let mut routed = Vec::new();
+        // Positional paths come first, so a file that is both positional and listed stays
+        // a root.
+        // Two names of one file (`../x/a.rs`, a symlink) are one file, and the first name
+        // is kept: a bare-name call to a function that the file defines must not see two
+        // definitions.
+        let mut seen: HashSet<FileKey> = HashSet::new();
+        for p in &paths {
+            labels.push(p.to_string_lossy().into_owned());
+            if let Err(e) = std::fs::metadata(p) {
+                return Err(match e.kind() {
+                    std::io::ErrorKind::NotFound => format!("path not found: {}", p.display()),
+                    _ => format!("read {}: {e}", p.display()),
+                });
+            }
+            if p.is_file() {
+                let label = absolute(p).map_err(|e| format!("read {}: {e}", p.display()))?;
+                if !names_same_file(p, &label) {
+                    return Err(format!(
+                        "{} does not name the file that it opens once its `..` is removed as \
+                         text ({label}); name the file without `..` after a symlink",
+                        p.display()
+                    ));
+                }
+                let route = route_for_path(std::path::Path::new(&label))
+                    .ok_or_else(|| format!("unsupported file extension: {}", p.display()))?;
+                explicit_files.insert(label.clone());
+                if seen.insert(file_key(p, &label)) {
+                    let text = std::fs::read_to_string(p)
+                        .map_err(|e| format!("read {}: {e}", p.display()))?;
+                    let source = SourceFile { path: label, text };
+                    routed.push(RoutedSource { source, route });
+                }
+            } else if p.is_dir() {
+                return Err(format!(
+                    "{} is a directory; name the files to scan, for example: \
+                     git -c core.quotePath=false ls-files -- {} | fxrank scan --files-from -",
+                    p.display(),
+                    shell_word(&pathspec(&p.to_string_lossy()))
+                ));
+            } else {
+                return Err(format!("{} is not a regular file", p.display()));
+            }
         }
-        if p.is_file() {
-            // Single explicit file: route by its extension. --exclude is a no-op here.
-            let route = route_for_path(&p)
-                .ok_or_else(|| format!("unsupported file extension: {}", p.display()))?;
-            let label = p.to_string_lossy().into_owned();
-            // An explicit file arg is always a root.
-            explicit_files.insert(label.clone());
-            let text =
-                std::fs::read_to_string(&p).map_err(|e| format!("read {}: {e}", p.display()))?;
-            let source = SourceFile {
-                path: label.clone(),
-                text,
+        if let Some(list) = &files_from {
+            labels.push(list.to_string_lossy().into_owned());
+            // Bytes, not text: one file name that is not UTF-8 must not stop the scan.
+            let bytes = if list.as_os_str() == "-" {
+                let mut bytes = Vec::new();
+                std::io::stdin()
+                    .read_to_end(&mut bytes)
+                    .map_err(|e| format!("read stdin: {e}"))?;
+                bytes
+            } else {
+                std::fs::read(list).map_err(|e| format!("read {}: {e}", list.display()))?
             };
-            (label, vec![RoutedSource { source, route }])
-        } else {
-            // Directory branch — the ONLY place the matcher is built.
-            // A bad glob surfaces here as a JSON error (non-zero exit).
-            // Single-file/stdin branches above never consult --exclude.
-            // Directory-walked files are NOT explicit targets → NOT added to explicit_files.
-            let exclude_entries = exclude.unwrap_or_else(default_exclude_entries);
-            let matcher = fxrank_core::CorpusMatcher::build(&exclude_entries)?; // invalid glob → JSON error
-            // Content-marker prunes are computed independently of --exclude (always on).
-            let markers = default_prune_markers();
-            let label = p.to_string_lossy().into_owned();
-            let routed = collect_source_files(
-                &p,
-                &p,
-                &mut read_errors,
-                &matcher,
-                &mut skipped_excluded,
-                &markers,
-            );
-            (label, routed)
+            let mut seen_bytes: HashSet<&[u8]> = HashSet::new();
+            let mut skipped: HashSet<String> = HashSet::new();
+            for line in bytes.split(|b| *b == b'\n') {
+                // A CRLF list leaves a `\r`; a path never ends in one.
+                let line = line.strip_suffix(b"\r").unwrap_or(line);
+                if line.is_empty() {
+                    continue;
+                }
+                // The output path is a JSON string, so a path that is not UTF-8 is skipped.
+                let Ok(entry) = std::str::from_utf8(line) else {
+                    if seen_bytes.insert(line) {
+                        skipped_unsupported += 1;
+                    }
+                    continue;
+                };
+                let p = std::path::Path::new(entry);
+                let Ok(label) = absolute(p) else {
+                    if seen_bytes.insert(line) {
+                        skipped_unsupported += 1;
+                    }
+                    continue;
+                };
+                // A skipped entry is counted once for its absolute path (`./x.rs` and
+                // `x.rs`). It has a set of its own: its label can be the name of another
+                // file (`link/../x.rs`), and it must not hide that file.
+                let route = route_for_path(std::path::Path::new(&label))
+                    .filter(|_| p.is_file() && names_same_file(p, &label));
+                let Some(route) = route else {
+                    if skipped.insert(label) {
+                        skipped_unsupported += 1;
+                    }
+                    continue;
+                };
+                if !seen.insert(file_key(p, &label)) {
+                    continue;
+                }
+                match std::fs::read_to_string(p) {
+                    Ok(text) => routed.push(RoutedSource {
+                        source: SourceFile { path: label, text },
+                        route,
+                    }),
+                    Err(e) => read_errors.push(Diagnostic {
+                        path: label,
+                        parsed: false,
+                        error: format!("{e}"),
+                    }),
+                }
+            }
         }
+        (labels, routed)
     };
 
     let read_error_count = read_errors.len();
+    let missing_roots = if is_stdin || no_resolve {
+        Vec::new()
+    } else {
+        missing_module_roots(&routed, &read_errors)
+    };
     let source_count = routed.len();
 
     // Dispatch to the appropriate frontend(s) and merge outputs.
@@ -240,7 +329,7 @@ fn run_scan(
 
     // Override `is_root` / `root` using CLI-level explicit-file membership.
     // A unit is a root iff its file was passed as an explicit FILE argument (or
-    // stdin) — never because of directory-walk discovery.  This overrides whatever
+    // stdin) — never because a `--files-from` list named it. This overrides whatever
     // the frontends set via heuristic program-entry detection.
     //
     // Both fields are set so the result is consistent under both code paths:
@@ -304,14 +393,15 @@ fn run_scan(
     let mut all_diagnostics = output.diagnostics;
     all_diagnostics.extend(config_errors);
     all_diagnostics.extend(read_errors);
+    all_diagnostics.extend(missing_roots);
 
     let scope = Scope {
-        input: input_label,
+        input,
         files: source_count + read_error_count,
         parsed: source_count.saturating_sub(parse_diag_count),
         functions: output.functions.len(),
         skipped_tests: output.skipped_tests,
-        skipped_excluded,
+        skipped_unsupported,
         risk_features: output.module_risks,
         // Cross-file propagation surface: deduped union of all hotspots' reaches
         // (empty under --no-resolve or when no records were emitted).
@@ -326,45 +416,166 @@ fn run_scan(
     ))
 }
 
-// `allow(unused_mut)`: in a no-feature build all the `push`es below are cfg'd out,
-// leaving `v` never-mutated. Slim builds run `cargo build`, not clippy -D warnings,
-// but keep them warning-clean anyway.
-#[allow(unused_mut)]
-fn default_corpus_profiles() -> Vec<fxrank_core::CorpusProfile> {
-    let mut v = vec![fxrank_core::CorpusProfile::COMMON];
-    #[cfg(feature = "rust")]
-    v.push(fxrank_lang_rust::CORPUS_PROFILE);
-    #[cfg(feature = "ts")]
-    v.push(fxrank_lang_ts::CORPUS_PROFILE);
-    #[cfg(feature = "python")]
-    v.push(fxrank_lang_python::CORPUS_PROFILE);
-    #[cfg(feature = "shell")]
-    v.push(fxrank_lang_shell::CORPUS_PROFILE);
-    v
+/// A file on disk that cross-file resolution needs but that is not in the input: each
+/// `__init__.py` above a Python file, up to the first directory without one, and the
+/// crate root of a Rust file when the input does not have it. Without it, the module
+/// maps give the input files the wrong module paths, and their imports do not resolve.
+#[cfg(any(feature = "rust", feature = "python"))]
+fn missing_module_roots(routed: &[RoutedSource], read_errors: &[Diagnostic]) -> Vec<Diagnostic> {
+    use std::path::Path;
+    // A file that could not be read is in the input too: it has its own read error.
+    let input: HashSet<&str> = routed
+        .iter()
+        .map(|r| r.source.path.as_str())
+        .chain(read_errors.iter().map(|d| d.path.as_str()))
+        .collect();
+    let mut missing: Vec<String> = Vec::new();
+    let mut note = |candidate: &Path| {
+        let label = candidate.to_string_lossy().into_owned();
+        if candidate.is_file() && !input.contains(label.as_str()) && !missing.contains(&label) {
+            missing.push(label);
+        }
+    };
+    for r in routed {
+        let path = Path::new(&r.source.path);
+        match r.route {
+            #[cfg(feature = "python")]
+            Route::Python => {
+                let mut dir = path.parent();
+                while let Some(d) = dir {
+                    let init = d.join("__init__.py");
+                    if !init.is_file() {
+                        break;
+                    }
+                    note(&init);
+                    dir = d.parent();
+                }
+            }
+            #[cfg(feature = "rust")]
+            Route::Rust => {
+                // These rules must give the crate roots of `module_tree::root_dir_of`.
+                if path.parent().is_some_and(|d| d.ends_with("src/bin")) {
+                    continue;
+                }
+                if !fxrank_lang_rust::module_tree::in_crate_src(&r.source.path) {
+                    continue;
+                }
+                let roots = match path
+                    .ancestors()
+                    .skip(1)
+                    .find(|a| a.parent().is_some_and(|d| d.ends_with("src/bin")))
+                {
+                    Some(bin) => vec![bin.join("main.rs")],
+                    None => match path.ancestors().skip(1).find(|a| a.ends_with("src")) {
+                        Some(src) => vec![src.join("lib.rs"), src.join("main.rs")],
+                        None => continue,
+                    },
+                };
+                if !roots
+                    .iter()
+                    .any(|f| input.contains(f.to_string_lossy().as_ref()))
+                {
+                    roots.iter().for_each(|f| note(f));
+                }
+            }
+            _ => {}
+        }
+    }
+    missing.sort();
+    missing
+        .into_iter()
+        .map(|path| Diagnostic {
+            path,
+            parsed: false,
+            error: "not in the input: cross-file resolution needs this file to give the \
+                    files of its package or crate their module paths; add it"
+                .into(),
+        })
+        .collect()
 }
 
-/// Union the prune-dir + exclude-file channels into a sorted, deduped entry list
-/// for `CorpusMatcher::build` (the default when `--exclude` is absent).
-fn default_exclude_entries() -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for p in default_corpus_profiles() {
-        out.extend(p.prune_dirs.iter().map(|s| s.to_string()));
-        out.extend(p.exclude_file_globs.iter().map(|s| s.to_string()));
-    }
-    out.sort();
-    out.dedup();
-    out
+#[cfg(not(any(feature = "rust", feature = "python")))]
+fn missing_module_roots(_: &[RoutedSource], _: &[Diagnostic]) -> Vec<Diagnostic> {
+    Vec::new()
 }
 
-/// Union of content-marker file names whose presence prunes a directory.
-fn default_prune_markers() -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    for p in default_corpus_profiles() {
-        out.extend(p.prune_marker_files.iter().map(|s| s.to_string()));
+/// A directory as a git pathspec that matches only that directory: git reads a pathspec
+/// that starts with `:` as magic (`:(exclude)x`), and `*`, `?` and `[` as globs.
+fn pathspec(dir: &str) -> String {
+    if dir.starts_with(':') || dir.contains(['*', '?', '[']) {
+        format!(":(literal){dir}")
+    } else {
+        dir.to_owned()
     }
-    out.sort();
-    out.dedup();
-    out
+}
+
+/// `s` as one word of a POSIX shell command.
+fn shell_word(s: &str) -> String {
+    // No `=`: zsh expands a word that starts with it to the path of a command.
+    let plain = |c: char| c.is_ascii_alphanumeric() || "_./-+@%:,".contains(c);
+    if !s.is_empty() && s.chars().all(plain) {
+        s.to_owned()
+    } else {
+        format!("'{}'", s.replace('\'', r"'\''"))
+    }
+}
+
+/// The one path of a file, in the output and in the module maps: absolute, with no `.`
+/// or `..`, and with each symlink kept. The module maps compare paths as text, and they
+/// need the directories above the current directory (a scan inside a Python package). A
+/// module has its place where it is named, also through a symlink, as rustc and Python
+/// read it.
+fn absolute(p: &std::path::Path) -> std::io::Result<String> {
+    use std::path::Component;
+    let mut path = PathBuf::new();
+    for part in std::path::absolute(p)?.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                path.pop();
+            }
+            other => path.push(other),
+        }
+    }
+    path.into_os_string()
+        .into_string()
+        .map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidData, "the path is not UTF-8"))
+}
+
+/// The absolute path text removes `..` after a symlink as text, but the kernel goes up
+/// from the real directory. So `link/../x.rs` can name another file than the path as
+/// given; such a name must not stand for the file.
+fn names_same_file(given: &std::path::Path, label: &str) -> bool {
+    match file_id(given) {
+        Some(id) => file_id(std::path::Path::new(label)) == Some(id),
+        None => true,
+    }
+}
+
+/// The identity of a file, else its absolute path text.
+type FileKey = Result<FileId, String>;
+
+fn file_key(given: &std::path::Path, label: &str) -> FileKey {
+    file_id(given).ok_or_else(|| label.to_owned())
+}
+
+/// The device and inode of a file.
+type FileId = (u64, u64);
+
+fn file_id(p: &std::path::Path) -> Option<FileId> {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(p).ok().map(|m| (m.dev(), m.ino()))
+}
+
+// The file identity and the module maps (which split paths on `/`) are Unix only.
+#[cfg(not(unix))]
+compile_error!("fxrank builds on Linux and macOS only");
+
+/// The `--project` path in the form of the input paths, so that its aliases name the same
+/// files. A symlinked `tsconfig.json` keeps its own directory, as in tsc.
+#[cfg(feature = "ts")]
+fn project_path(p: &std::path::Path) -> PathBuf {
+    absolute(p).map_or_else(|_| p.to_path_buf(), PathBuf::from)
 }
 
 /// Decide which frontend a path's extension routes to. Returns `None` for
@@ -377,156 +588,6 @@ fn route_for_path(path: &std::path::Path) -> Option<Route> {
         "py" => Some(Route::Python),
         "sh" | "bash" => Some(Route::Shell),
         _ => None,
-    }
-}
-
-/// Walk `dir` recursively, collecting every routable source file (`.rs` plus the
-/// JS/TS family) as a `RoutedSource`. Files that can't be read are pushed to
-/// `read_errors` instead. The `CorpusMatcher` prunes directories and excludes
-/// files; `root` is the scan root used to compute root-relative paths for path globs.
-fn collect_source_files(
-    dir: &std::path::Path,
-    root: &std::path::Path,
-    read_errors: &mut Vec<Diagnostic>,
-    matcher: &fxrank_core::CorpusMatcher,
-    skipped_excluded: &mut usize,
-    markers: &[String],
-) -> Vec<RoutedSource> {
-    let mut sources = Vec::new();
-    walk_dir(
-        dir,
-        root,
-        &mut sources,
-        read_errors,
-        matcher,
-        skipped_excluded,
-        markers,
-    );
-    sources
-}
-
-/// Recursively collects routable source files under `dir`, skipping symlinks,
-/// pruning directories whose base name is a literal exclude entry, and excluding
-/// files that match any exclude pattern (after extension routing).
-fn walk_dir(
-    dir: &std::path::Path,
-    root: &std::path::Path,
-    sources: &mut Vec<RoutedSource>,
-    read_errors: &mut Vec<Diagnostic>,
-    matcher: &fxrank_core::CorpusMatcher,
-    skipped_excluded: &mut usize,
-    markers: &[String],
-) {
-    // Content-marker prune: a dir containing e.g. `pyvenv.cfg` is a venv root,
-    // regardless of its name (`myenv/`, `.env3/`). Catches arbitrarily-named venvs,
-    // and (because this runs at walk_dir entry) the scan root itself.
-    if markers.iter().any(|m| dir.join(m).is_file()) {
-        return;
-    }
-
-    let entries = match std::fs::read_dir(dir) {
-        Ok(e) => e,
-        Err(e) => {
-            read_errors.push(Diagnostic {
-                path: dir.to_string_lossy().into_owned(),
-                parsed: false,
-                error: format!("{e}"),
-            });
-            return;
-        }
-    };
-    // read_dir order differs between filesystems (tmpfs vs ext4), and every list
-    // that Report::build does not sort keeps this order. Sort so that a scan gives
-    // the same report on every machine.
-    let mut entries: Vec<_> = entries.collect();
-    entries.sort_by_key(|e| e.as_ref().map(|d| d.file_name()).ok());
-    for entry_result in entries {
-        match entry_result {
-            Err(e) => {
-                // Entry-level error (e.g. permission denied on a dir entry): attribute
-                // to the directory being read since the entry name is unavailable.
-                read_errors.push(Diagnostic {
-                    path: dir.to_string_lossy().into_owned(),
-                    parsed: false,
-                    error: format!("read_dir entry: {e}"),
-                });
-            }
-            Ok(entry) => {
-                // Use the DirEntry's own file type to avoid following symlinks.
-                // `path.is_dir()` resolves symlinks and can cause infinite
-                // recursion on symlink cycles or inadvertently scan `target/`.
-                let file_type = match entry.file_type() {
-                    Ok(ft) => ft,
-                    Err(e) => {
-                        read_errors.push(Diagnostic {
-                            path: entry.path().to_string_lossy().into_owned(),
-                            parsed: false,
-                            error: format!("file_type: {e}"),
-                        });
-                        continue;
-                    }
-                };
-                if file_type.is_symlink() {
-                    // Skip symlinks entirely — no recursion, no read.
-                    continue;
-                }
-                let path = entry.path();
-                if file_type.is_dir() {
-                    // Prune iff the dir base name is a literal exclude entry.
-                    // Wildcard globs and path globs never prune directories (spec 004).
-                    let dir_name = entry.file_name();
-                    if matcher.dir_pruned(&dir_name.to_string_lossy()) {
-                        continue;
-                    }
-                    walk_dir(
-                        &path,
-                        root,
-                        sources,
-                        read_errors,
-                        matcher,
-                        skipped_excluded,
-                        markers,
-                    );
-                } else if file_type.is_file() {
-                    // Route by extension; skip files no frontend handles.
-                    if let Some(route) = route_for_path(&path) {
-                        // Exclusion runs AFTER routing (spec 004 invariant).
-                        let rel = path.strip_prefix(root).unwrap_or(&path);
-                        let rel_lossy = rel.to_string_lossy();
-                        // Normalize the OS separator to '/' for glob matching ONLY on Windows.
-                        // On Unix '\' is a valid filename char, so we must not rewrite it (and the
-                        // separator is already '/', so the borrowed path is used verbatim — zero alloc).
-                        let rel_str: std::borrow::Cow<str> = if cfg!(windows) {
-                            std::borrow::Cow::Owned(rel_lossy.replace('\\', "/"))
-                        } else {
-                            rel_lossy
-                        };
-                        let file_name = path
-                            .file_name()
-                            .map(|n| n.to_string_lossy().into_owned())
-                            .unwrap_or_default();
-                        if matcher.file_excluded(&file_name, &rel_str) {
-                            *skipped_excluded += 1;
-                            continue;
-                        }
-                        match std::fs::read_to_string(&path) {
-                            Ok(text) => sources.push(RoutedSource {
-                                source: SourceFile {
-                                    path: path.to_string_lossy().into_owned(),
-                                    text,
-                                },
-                                route,
-                            }),
-                            Err(e) => read_errors.push(Diagnostic {
-                                path: path.to_string_lossy().into_owned(),
-                                parsed: false,
-                                error: format!("{e}"),
-                            }),
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -578,10 +639,10 @@ fn dispatch(
 
     let mut output = FrontendOutput::default();
     merge_output(&mut output, dispatch_rust(rust_sources, include_tests));
-    let (ts_output, ts_config_errors) = dispatch_ts(ts_sources, include_tests, project);
+    let (ts_output, ts_config_errors) = dispatch_ts(ts_sources, project);
     merge_output(&mut output, ts_output);
     merge_output(&mut output, dispatch_python(python_sources, include_tests));
-    merge_output(&mut output, dispatch_shell(shell_sources, include_tests));
+    merge_output(&mut output, dispatch_shell(shell_sources));
     (output, ts_config_errors)
 }
 
@@ -611,7 +672,6 @@ fn dispatch_rust(sources: Vec<SourceFile>, _include_tests: bool) -> FrontendOutp
 #[cfg(feature = "ts")]
 fn dispatch_ts(
     sources: Vec<(String, SourceFile)>,
-    include_tests: bool,
     project: Option<PathBuf>,
 ) -> (FrontendOutput, Vec<Diagnostic>) {
     use fxrank_core::frontend::Frontend;
@@ -632,26 +692,28 @@ fn dispatch_ts(
     // so the caller can add it AFTER computing scope.parsed, keeping the parsed-source
     // count accurate (a config file error is NOT a scanned-source parse failure).
     let (ts_cfg, config_errors) = match project {
-        Some(ref p) => match tsconfig::load(p) {
-            Ok(cfg) => (Some(cfg), Vec::new()),
-            Err(msg) => (
-                None,
-                vec![Diagnostic {
-                    path: p.to_string_lossy().into_owned(),
-                    parsed: false,
-                    error: msg,
-                }],
-            ),
-        },
+        Some(ref p) => {
+            let p = project_path(p);
+            match tsconfig::load(&p) {
+                Ok(cfg) => (Some(cfg), Vec::new()),
+                Err(msg) => (
+                    None,
+                    vec![Diagnostic {
+                        path: p.to_string_lossy().into_owned(),
+                        parsed: false,
+                        error: msg,
+                    }],
+                ),
+            }
+        }
         None => (None, Vec::new()),
     };
 
     // #41: one TsModuleMap must span both dialects, so run ALL TS files through a
     // single analyze. The parse dialect is chosen per-file (from each path's
     // extension) inside analyze. `fallback_lang` covers a stdin source (path
-    // "stdin", no extension) whose dialect comes from the routed extension; for a
-    // directory scan every file carries its own extension so the fallback is never
-    // consulted.
+    // "stdin", no extension) whose dialect comes from the routed extension; a file
+    // carries its own extension, so the fallback is never consulted for it.
     let fallback_lang = sources
         .first()
         .and_then(|(ext, _)| Lang::from_extension(ext))
@@ -661,7 +723,6 @@ fn dispatch_ts(
     let mut output = FrontendOutput::default();
     let frontend = TsFrontend {
         lang: fallback_lang,
-        include_tests,
         tsconfig: ts_cfg,
     };
     merge_output(&mut output, frontend.analyze(&files));
@@ -671,7 +732,6 @@ fn dispatch_ts(
 #[cfg(not(feature = "ts"))]
 fn dispatch_ts(
     sources: Vec<(String, SourceFile)>,
-    _include_tests: bool,
     _project: Option<PathBuf>,
 ) -> (FrontendOutput, Vec<Diagnostic>) {
     let mut output = FrontendOutput::default();
@@ -709,17 +769,17 @@ fn dispatch_python(sources: Vec<SourceFile>, _include_tests: bool) -> FrontendOu
 }
 
 #[cfg(feature = "shell")]
-fn dispatch_shell(sources: Vec<SourceFile>, include_tests: bool) -> FrontendOutput {
+fn dispatch_shell(sources: Vec<SourceFile>) -> FrontendOutput {
     use fxrank_core::frontend::Frontend;
     use fxrank_lang_shell::ShellFrontend;
     if sources.is_empty() {
         return FrontendOutput::default();
     }
-    ShellFrontend { include_tests }.analyze(&sources)
+    ShellFrontend.analyze(&sources)
 }
 
 #[cfg(not(feature = "shell"))]
-fn dispatch_shell(sources: Vec<SourceFile>, _include_tests: bool) -> FrontendOutput {
+fn dispatch_shell(sources: Vec<SourceFile>) -> FrontendOutput {
     let mut output = FrontendOutput::default();
     for src in sources {
         output.diagnostics.push(Diagnostic {
@@ -735,9 +795,40 @@ fn dispatch_shell(sources: Vec<SourceFile>, _include_tests: bool) -> FrontendOut
 mod tests {
     use super::*;
 
+    /// Writes a list of the source files under `dir` (recursive, sorted) and returns its
+    /// path.
+    #[cfg(any(feature = "rust", feature = "ts", feature = "python"))]
+    fn list_of(dir: &std::path::Path) -> PathBuf {
+        fn walk(d: &std::path::Path, out: &mut Vec<String>) {
+            for e in std::fs::read_dir(d).expect("read dir") {
+                let p = e.expect("entry").path();
+                if p.is_dir() {
+                    walk(&p, out);
+                } else if route_for_path(&p).is_some() {
+                    out.push(p.to_string_lossy().into_owned());
+                }
+            }
+        }
+        let mut files = Vec::new();
+        walk(dir, &mut files);
+        files.sort();
+        let list = dir.join("files.txt");
+        std::fs::write(&list, files.join("\n")).expect("write list");
+        list
+    }
+
+    #[test]
+    fn shell_word_quotes_only_when_needed() {
+        assert_eq!(shell_word("src/a-b_c.d"), "src/a-b_c.d");
+        assert_eq!(shell_word("my src"), "'my src'");
+        assert_eq!(shell_word("it's"), r"'it'\''s'");
+        assert_eq!(shell_word(""), "''");
+        assert_eq!(shell_word("=gen"), "'=gen'");
+    }
+
     /// clap panics at startup on a duplicate short flag; `debug_assert` asserts the
     /// CLI definition is well-formed (no conflicting shorts), guarding #40's `scan`
-    /// aliases (`-n`/`-t`/`-L`/`-e`/`-R`/`-p`) as future flags are added.
+    /// aliases (`-n`/`-t`/`-L`/`-R`/`-p`) as future flags are added.
     #[test]
     fn cli_has_no_conflicting_short_flags() {
         use clap::CommandFactory;
@@ -787,7 +878,7 @@ mod tests {
     #[cfg(feature = "rust")]
     fn run_scan_propagates_cross_file_io_to_caller() {
         let dir = write_cross_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -823,7 +914,7 @@ mod tests {
     #[cfg(feature = "rust")]
     fn run_scan_no_resolve_leaves_propagated_equal_to_own() {
         let dir = write_cross_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, true, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, true, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -870,7 +961,7 @@ mod tests {
     #[cfg(feature = "rust")]
     fn run_scan_propagates_intra_file_io_to_outer() {
         let dir = write_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -921,7 +1012,7 @@ mod tests {
     #[cfg(feature = "rust")]
     fn run_scan_no_resolve_intra_file_propagated_equals_own() {
         let dir = write_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, true, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, true, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -972,7 +1063,7 @@ mod tests {
     #[cfg(feature = "python")]
     fn run_scan_propagates_intra_file_io_to_outer_python() {
         let dir = write_python_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1027,7 +1118,7 @@ mod tests {
     #[cfg(feature = "python")]
     fn run_scan_no_resolve_intra_file_python_propagated_equals_own() {
         let dir = write_python_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, true, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, true, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1174,27 +1265,6 @@ mod tests {
         let _ = (rust_idx, py_idx);
     }
 
-    #[test]
-    #[cfg(all(feature = "rust", feature = "ts", feature = "python"))]
-    fn full_build_union_equals_old_default_value() {
-        // The verbatim pre-#21 default_value (spec 004 + the #14 interim Python add).
-        let mut old: Vec<String> = "node_modules,.git,target,*.min.js,*.min.mjs,*.min.cjs,\
-*.stories.*,mockServiceWorker.js,jest.setup.*,jest.config.*,__mocks__,.venv,venv,.tox,.nox,\
-__pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages,*_pb2.py,\
-*_pb2_grpc.py"
-            .split(',')
-            .map(|s| s.to_string())
-            .collect();
-        old.sort();
-        old.dedup();
-        assert_eq!(
-            default_exclude_entries(),
-            old,
-            "union default drifted from the old --exclude list"
-        );
-        assert_eq!(default_prune_markers(), vec!["pyvenv.cfg".to_string()]);
-    }
-
     /// Two-language end-to-end partition proof: a Rust `caller→helper` (IO) and a
     /// Python `caller→helper` (pure) live in the same directory.  After a real
     /// `run_scan`, the Rust `caller` must inherit the IO (partition works) and the
@@ -1234,7 +1304,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         .expect("write p.py");
 
         // --- scan ---
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1338,7 +1408,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
     #[cfg(feature = "ts")]
     fn run_scan_propagates_intra_file_io_to_outer_ts() {
         let dir = write_ts_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1393,7 +1463,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
     #[cfg(feature = "ts")]
     fn run_scan_no_resolve_intra_file_ts_propagated_equals_own() {
         let dir = write_ts_intra_file_fixture();
-        let report = run_scan(Some(dir.clone()), None, false, None, None, true, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, true, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1437,7 +1507,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         )
         .expect("write method.ts");
 
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![], Some(list_of(&dir)), None, false, None, false, None)
             .expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
@@ -1470,35 +1540,15 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         );
     }
 
-    #[test]
-    #[cfg(all(feature = "ts", not(feature = "rust"), not(feature = "python")))]
-    fn ts_only_union_excludes_other_ecosystems() {
-        let e = default_exclude_entries();
-        assert!(e.iter().any(|x| x == "node_modules") && e.iter().any(|x| x == ".git"));
-        assert!(
-            !e.iter().any(|x| x == "target"),
-            "Rust default leaked into TS-only build"
-        );
-        assert!(
-            !e.iter().any(|x| x == ".venv"),
-            "Python default leaked into TS-only build"
-        );
-        assert!(
-            default_prune_markers().is_empty(),
-            "pyvenv.cfg leaked into TS-only build"
-        );
-    }
-
     // -------------------------------------------------------------------------
     // Task-1 tests: CLI sets root from explicit-file membership
     // -------------------------------------------------------------------------
 
     /// Helper: create a uniquely-named temp dir with one Rust source file `a.rs`
     /// (a function with a direct `std::fs::write` call so there is at least one
-    /// hotspot) and a subdirectory `sub/` containing `b.rs` (a pure function).
-    /// Returns `(dir, dir/a.rs path, dir/sub/b.rs path)`.
+    /// hotspot). Returns `(dir, dir/a.rs path)`.
     #[cfg(feature = "rust")]
-    fn write_root_fixture() -> (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf) {
+    fn write_root_fixture() -> (std::path::PathBuf, std::path::PathBuf) {
         let mut dir = std::env::temp_dir();
         let unique = format!(
             "fxrank-root-{}-{}",
@@ -1516,56 +1566,18 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
             "fn a_fn() { std::fs::write(\"/tmp/x\", b\"y\").unwrap(); }\n",
         )
         .expect("write a.rs");
-        let sub = dir.join("sub");
-        std::fs::create_dir_all(&sub).expect("create sub dir");
-        let b = sub.join("b.rs");
-        std::fs::write(&b, "fn b_fn() {}\n").expect("write sub/b.rs");
-        (dir, a, b)
+        (dir, a)
     }
 
-    /// (a) Directory arg: scanning the whole dir → NO hotspot must have root == true.
-    #[test]
-    #[cfg(feature = "rust")]
-    fn run_scan_dir_arg_no_roots() {
-        let (dir, _a, _b) = write_root_fixture();
-        // with resolve
-        let report = run_scan(Some(dir.clone()), None, false, None, None, false, None)
-            .expect("scan succeeds");
-        assert!(
-            report.hotspots.iter().all(|h| !h.root),
-            "directory scan must produce zero root hotspots (resolve=true), got roots: {:?}",
-            report
-                .hotspots
-                .iter()
-                .filter(|h| h.root)
-                .map(|h| &h.symbol)
-                .collect::<Vec<_>>()
-        );
-        // without resolve
-        let report2 = run_scan(Some(dir.clone()), None, false, None, None, true, None)
-            .expect("scan succeeds");
-        assert!(
-            report2.hotspots.iter().all(|h| !h.root),
-            "directory scan must produce zero root hotspots (resolve=false), got roots: {:?}",
-            report2
-                .hotspots
-                .iter()
-                .filter(|h| h.root)
-                .map(|h| &h.symbol)
-                .collect::<Vec<_>>()
-        );
-        std::fs::remove_dir_all(&dir).ok();
-    }
-
-    /// (b) Explicit FILE arg: scanning a.rs directly → ALL hotspots in a.rs have root == true.
+    /// Explicit FILE arg: scanning a.rs directly → ALL hotspots in a.rs have root == true.
     /// Tested with and without --no-resolve.
     #[test]
     #[cfg(feature = "rust")]
     fn run_scan_explicit_file_arg_all_roots() {
-        let (dir, a, _b) = write_root_fixture();
+        let (dir, a) = write_root_fixture();
         // with resolve
         let report =
-            run_scan(Some(a.clone()), None, false, None, None, false, None).expect("scan succeeds");
+            run_scan(vec![a.clone()], None, None, false, None, false, None).expect("scan succeeds");
         assert!(
             !report.hotspots.is_empty(),
             "explicit file scan must yield at least one hotspot"
@@ -1582,7 +1594,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         );
         // without resolve
         let report2 =
-            run_scan(Some(a.clone()), None, false, None, None, true, None).expect("scan succeeds");
+            run_scan(vec![a.clone()], None, None, false, None, true, None).expect("scan succeeds");
         assert!(
             report2.hotspots.iter().all(|h| h.root),
             "all hotspots from an explicit file must be roots (resolve=false), non-roots: {:?}",
@@ -1596,33 +1608,14 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         std::fs::remove_dir_all(&dir).ok();
     }
 
-    // (c) Mixed (multiple path args) is NOT applicable: the CLI accepts a single
-    // `path: Option<PathBuf>`, so only one path arg can be passed. Skip test (c).
-
-    /// (d) Stdin: `scan --lang ts -` with an effectful TS function → the stdin unit root == true.
+    /// Stdin: `scan --lang ts -` with an effectful TS function → the stdin unit root == true.
     /// Tested with and without --no-resolve.
     #[test]
     #[cfg(feature = "ts")]
     fn run_scan_stdin_unit_is_root() {
-        // We simulate stdin by writing directly to run_scan's stdin branch via a
-        // pipe trick: set up a temporary stdin replacement using a thread.
-        // Simpler approach: directly invoke run_scan's stdin logic by using a named
-        // temp file + the explicit-file path. But the real test is stdin, so we
-        // use the path=None variant which reads from actual stdin.
-        //
-        // To avoid needing to actually set stdin in tests, we use a workaround:
-        // redirect stdin via a temporary file and run via `cargo run` or use
-        // `std::io::Cursor`. However, run_scan reads from `std::io::stdin()` which
-        // we can't easily redirect in unit tests.
-        //
-        // Instead, we test the stdin path by passing `path = Some("-")` which
-        // triggers `is_stdin = true`. We pre-set stdin via a pipe. Since that's
-        // complicated in unit tests, we verify the logic indirectly by checking that
-        // `explicit_files` contains "stdin" when is_stdin is true, which is proven
-        // by the implementation. We use a simpler proxy: verify that a TS single-file
-        // explicit scan (which uses the same explicit_files code path as stdin) works.
-        //
-        // For a proper stdin test we spawn a child process via std::process::Command.
+        // run_scan reads std::io::stdin(), which a unit test cannot set. So this test
+        // scans the same source as a named file: a named file and stdin both mark their
+        // units as roots through explicit_files. tests/cli.rs runs the real stdin path.
         let ts_src = b"function fetchData(): void { fetch(\"http://example.com\"); }\n";
 
         // Write source to a temp file and use it as explicit file (proxy for stdin logic).
@@ -1631,7 +1624,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
         std::fs::write(&tmp, ts_src).expect("write temp ts file");
 
         // Explicit file scan: root must be true (same code path as stdin explicit_files insert)
-        let report = run_scan(Some(tmp.clone()), None, false, None, None, false, None)
+        let report = run_scan(vec![tmp.clone()], None, None, false, None, false, None)
             .expect("scan succeeds");
         assert!(
             !report.hotspots.is_empty(),
@@ -1642,7 +1635,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
             "stdin (proxied via explicit TS file) units must all be roots (resolve=true)"
         );
         // without resolve
-        let report2 = run_scan(Some(tmp.clone()), None, false, None, None, true, None)
+        let report2 = run_scan(vec![tmp.clone()], None, None, false, None, true, None)
             .expect("scan succeeds");
         assert!(
             report2.hotspots.iter().all(|h| h.root),
@@ -1684,7 +1677,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
 
         // Pass as explicit FILE arg so the CLI marks this file's units as roots.
         let report =
-            run_scan(Some(ts_file), None, false, None, None, false, None).expect("scan succeeds");
+            run_scan(vec![ts_file], None, None, false, None, false, None).expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
         let module_hs = report
@@ -1735,7 +1728,7 @@ __pycache__,.eggs,build,dist,.mypy_cache,.pytest_cache,.ruff_cache,site-packages
 
         // Pass as explicit FILE arg so the CLI marks this file's units as roots.
         let report =
-            run_scan(Some(py_file), None, false, None, None, false, None).expect("scan succeeds");
+            run_scan(vec![py_file], None, None, false, None, false, None).expect("scan succeeds");
         std::fs::remove_dir_all(&dir).ok();
 
         let module_hs = report
