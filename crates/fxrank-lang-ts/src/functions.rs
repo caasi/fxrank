@@ -44,12 +44,15 @@ use crate::source::SpanLines;
 /// `Vec<Pat>` is taken as-is. `return_type` is the optional TS return annotation
 /// (used by coverage and mutation-seeding tasks). Setters expose their single
 /// parameter through `params` too.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct FnSig {
     /// Parameter patterns (normalized across function forms).
     pub params: Vec<Pat>,
     /// The TypeScript return-type annotation, if present.
     pub return_type: Option<TsTypeAnn>,
+    /// The name of a named function expression (`function self() {}`). JS binds
+    /// it inside the function's own scope, so the body can write it (#78).
+    pub self_binding: Option<swc_ecma_ast::Id>,
 }
 
 /// The owned body of a function unit.
@@ -349,10 +352,7 @@ pub fn module_init_unit(module: &Module, path: &str) -> Option<FnUnit> {
         col: 1,
         is_async: false,
         is_constructor: false,
-        sig: FnSig {
-            params: Vec::new(),
-            return_type: None,
-        },
+        sig: FnSig::default(),
         body: FnBodyOwned::Block(stmts),
     })
 }
@@ -484,6 +484,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -511,6 +512,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            self_binding: node.ident.as_ref().map(Ident::to_id),
         };
         self.push(
             symbol,
@@ -532,6 +534,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: node.params.clone(),
             return_type: return_type_of(&node.return_type),
+            ..FnSig::default()
         };
         let body = match &*node.body {
             BlockStmtOrExpr::BlockStmt(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -631,6 +634,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -649,6 +653,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: Vec::new(),
             return_type: return_type_of(&node.type_ann),
+            ..FnSig::default()
         };
         let body = match &node.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -664,6 +669,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: vec![(*node.param).clone()],
             return_type: None,
+            ..FnSig::default()
         };
         let body = match &node.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -687,6 +693,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -705,6 +712,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -735,6 +743,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params,
             return_type: None,
+            ..FnSig::default()
         };
         let body = match &c.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),

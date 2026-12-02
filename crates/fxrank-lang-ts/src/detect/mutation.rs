@@ -98,6 +98,13 @@ pub fn detect_with_refs(
     extra_refs: &HashSet<String>,
 ) -> Vec<(Effect, bool)> {
     let mut walker = MutationWalker::seed(sig, is_constructor, lines, imports, module_bindings);
+    // Two walks with one visitor, so the declarations are collected in exactly
+    // the scope that the classifying walk enters (#78). JS hoists `var` and
+    // function declarations, and a use before a `let` refers to it (TDZ), so all
+    // declarations must be known before the first write is classified.
+    walker.collecting = true;
+    body.walk_with(&mut walker);
+    walker.collecting = false;
     walker.ref_bindings.extend(extra_refs.iter().cloned());
     body.walk_with(&mut walker);
     walker.effects
@@ -106,15 +113,11 @@ pub fn detect_with_refs(
 struct MutationWalker<'a> {
     /// Bindings of the signature's parameter patterns, as `(sym, ctxt)` (#78).
     params: HashSet<Id>,
-    /// Bindings introduced by `const`/`let`/`var` in the body, as `(sym, ctxt)`
-    /// (populated while walking). The context is scope-qualified (see
+    /// Every binding that the body declares, as `(sym, ctxt)`, filled by the
+    /// collecting walk (see [`MutationWalker::declare`]). The context is scope-qualified (see
     /// `functions::resolve_bindings`), so a block binding does not match a
-    /// same-name use after its block.
-    ///
-    /// Ordering note: a write to a `var`-declared binding that appears BEFORE
-    /// its declarator in source order is classified as `hidden.mutation` rather
-    /// than `local.mutation` (TDZ makes this a runtime error for `let`/`const`,
-    /// so practical impact is limited to `var` hoisting).
+    /// same-name use after its block, and a use before a hoisted `var` or
+    /// function declaration still matches it.
     locals: HashSet<Id>,
     /// Idents bound to `useRef(...)` calls (`const r = useRef(0)` → `r`).
     /// Writes to `r.current` are `HiddenMutation` class 3 (ref-cell semantic),
@@ -129,6 +132,8 @@ struct MutationWalker<'a> {
     /// `global.mutation` (class 6) rather than the `hidden.mutation` catch-all.
     module_bindings: &'a ModuleBindings,
     effects: Vec<(Effect, bool)>,
+    /// True in the first walk: collect `locals`, record no write.
+    collecting: bool,
 }
 
 impl<'a> MutationWalker<'a> {
@@ -147,13 +152,31 @@ impl<'a> MutationWalker<'a> {
         }
         MutationWalker {
             params,
-            locals: HashSet::new(),
+            locals: sig.self_binding.iter().cloned().collect(),
             ref_bindings: HashSet::new(),
             is_constructor,
             lines,
             imports,
             module_bindings,
             effects: Vec::new(),
+            collecting: false,
+        }
+    }
+
+    /// In the collecting walk, add a declared binding to `locals`.
+    fn declare(&mut self, id: &Ident) {
+        if self.collecting {
+            self.locals.insert(id.to_id());
+        }
+    }
+
+    /// Like [`Self::declare`], for a class, `enum` or `namespace` name. The name
+    /// of a top-level one is a module binding, so the `<module>` unit keeps its
+    /// writes `global.mutation` (spec 033 D3). Only `<module>` walks top-level
+    /// declarations.
+    fn declare_type_like(&mut self, id: &Ident) {
+        if !self.module_bindings.is_top_level(&id.to_id()) {
+            self.declare(id);
         }
     }
 
@@ -175,6 +198,9 @@ impl<'a> MutationWalker<'a> {
         verb: &str,
         is_direct_init: bool,
     ) {
+        if self.collecting {
+            return;
+        }
         let Some(base) = write_base(place) else {
             return;
         };
@@ -392,16 +418,44 @@ impl Classification {
 
 impl Visit for MutationWalker<'_> {
     fn visit_var_declarator(&mut self, node: &VarDeclarator) {
-        // Every `const`/`let`/`var` binding in the body is a local of this unit.
-        for_each_pat_ident(&node.name, &mut |id| {
-            self.locals.insert(id.to_id());
-        });
-        // Additionally, if the init is a `useRef(...)` call, record the bound
-        // ident(s) as ref bindings so `.current` writes are classified correctly.
-        if let Some(init) = &node.init
+        if self.collecting {
+            for_each_pat_ident(&node.name, &mut |id| self.declare(id));
+        } else if let Some(init) = &node.init
             && is_use_ref_call(init)
         {
+            // Record the bound ident(s) of a `useRef(...)` call as ref bindings,
+            // so `.current` writes are classified correctly. This stays in walk
+            // order: a `.current` write before the `useRef` is not a ref cell.
             collect_pat_bindings(&node.name, &mut self.ref_bindings);
+        }
+        node.visit_children_with(self);
+    }
+
+    fn visit_catch_clause(&mut self, node: &swc_ecma_ast::CatchClause) {
+        if let Some(param) = &node.param {
+            for_each_pat_ident(param, &mut |id| self.declare(id));
+        }
+        node.visit_children_with(self);
+    }
+
+    fn visit_fn_decl(&mut self, node: &swc_ecma_ast::FnDecl) {
+        self.declare(&node.ident);
+        node.visit_children_with(self);
+    }
+
+    fn visit_class_decl(&mut self, node: &swc_ecma_ast::ClassDecl) {
+        self.declare_type_like(&node.ident);
+        node.visit_children_with(self);
+    }
+
+    fn visit_ts_enum_decl(&mut self, node: &swc_ecma_ast::TsEnumDecl) {
+        self.declare_type_like(&node.id);
+        node.visit_children_with(self);
+    }
+
+    fn visit_ts_module_decl(&mut self, node: &swc_ecma_ast::TsModuleDecl) {
+        if let swc_ecma_ast::TsModuleName::Ident(id) = &node.id {
+            self.declare_type_like(id);
         }
         node.visit_children_with(self);
     }
@@ -409,9 +463,12 @@ impl Visit for MutationWalker<'_> {
     fn visit_assign_expr(&mut self, node: &AssignExpr) {
         // Both plain `=` and compound (`+=`, `-=`, …) ops are writes.
         // Only plain `=` qualifies as a direct field-init for the ctor discount.
-        let (line, col) = self.lines.line_col(node.span);
         let is_direct_init = node.op == AssignOp::Assign;
-        if let Some(base) = assign_target_base(&node.left) {
+        // The collecting walk skips the clone of the target.
+        if !self.collecting
+            && let Some(base) = assign_target_base(&node.left)
+        {
+            let (line, col) = self.lines.line_col(node.span);
             self.record_write(&base, line, col, "write to", is_direct_init);
         }
         node.visit_children_with(self);
@@ -437,7 +494,8 @@ impl Visit for MutationWalker<'_> {
     fn visit_call_expr(&mut self, node: &swc_ecma_ast::CallExpr) {
         // A mutating method call (`xs.push(…)`) writes to the receiver's base
         // — never a direct field-init.
-        if let Callee::Expr(callee) = &node.callee
+        if !self.collecting
+            && let Callee::Expr(callee) = &node.callee
             && let Expr::Member(MemberExpr { obj, prop, .. }) = callee.as_ref()
             && let MemberProp::Ident(method) = prop
             && is_mutating_method(&method.sym)
@@ -462,6 +520,9 @@ impl Visit for MutationWalker<'_> {
         node.visit_children_with(self);
     }
 
+    // A nested function, arrow or constructor is its own unit. A class body
+    // (field initializers, static blocks) and a namespace body are walked with
+    // this unit, so their declarations are locals of this unit.
     fn visit_arrow_expr(&mut self, _n: &swc_ecma_ast::ArrowExpr) {}
     fn visit_function(&mut self, _n: &swc_ecma_ast::Function) {}
     fn visit_constructor(&mut self, _n: &swc_ecma_ast::Constructor) {}
