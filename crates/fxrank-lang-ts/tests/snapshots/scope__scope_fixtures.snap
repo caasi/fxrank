@@ -1,0 +1,134 @@
+---
+source: crates/fxrank-lang-ts/tests/scope.rs
+expression: "out.join(\"\\n\")"
+---
+== ambient.ts
+d1_storage: net.fs.db c7 (localStorage.clear(…)); net.fs.db c7 (sessionStorage.removeItem(…)); net.fs.db c7 (indexedDB.deleteDatabase(…))
+d1b_storage_qualified: net.fs.db c7 (window.localStorage.clear(…)); net.fs.db c7 (globalThis.sessionStorage.clear(…))
+d2_window_write: global.mutation c6 (write to global window.x); global.mutation c6 (.push on global globalThis.arr)
+d3_document_write: global.mutation c6 (write to global document.title)
+d4_process_env_write: env.read c4 (process.env.X); global.mutation c6 (write to global process.env.X)
+d5_local_storage_shadow: net.fs.db c7 (localStorage.clear(…)); local.mutation c1 (.clear on local localStorage)
+d6_block_storage_leak: net.fs.db c7 (sessionStorage.clear(…)); net.fs.db c7 (sessionStorage.clear(…)); local.mutation c1 (.clear on local sessionStorage); local.mutation c1 (.clear on local sessionStorage)
+d7_param_storage: net.fs.db c7 (localStorage.clear(…)); param.mutation c3 (.clear on param localStorage)
+d8_unknown_free_name: global.mutation c6 (write to global someUndeclaredThing.x)
+== ambient2.ts
+d3_document_write: hidden.mutation c3 [captured-binding] (write to captured document.title)
+d4_process_env_write: env.read c4 (process.env.X); hidden.mutation c3 [captured-binding] (write to captured process.env.X)
+d8_unknown_free_name: hidden.mutation c3 [captured-binding] (write to captured someUndeclaredThing.x)
+d9_navigator: hidden.mutation c3 [captured-binding] (write to captured navigator.foo)
+== calls.ts
+k1_param_shadows_named_fs_import: net.fs.db c7 (readFileSync(…))
+k2_param_shadows_ns_fs_import: none
+k3_block_leak_call: net.fs.db c7 (readFileSync(…)); net.fs.db c7 (readFileSync(…))
+readFileSync: none
+k4_local_fetch_shadow: net.fs.db c7 (fetch(…))
+fetch: none
+== closure.ts
+c1_outer_local_named_like_module: none
+<arrow@L5C79>: global.mutation c6 (.push on global CACHE)
+c2_outer_param_named_like_module: none
+<arrow@L6C66>: global.mutation c6 (.push on global CACHE)
+c3_outer_local_named_like_ns: none
+<arrow@L7C72>: none
+c4_outer_param_named_like_import: none
+<arrow@L8C66>: global.mutation c6 (.push on global named)
+c5_outer_local_named_like_storage: none
+<arrow@L9C87>: net.fs.db c7 (localStorage.push(…))
+c6_nested_fn_captures: none
+inner: hidden.mutation c3 [captured-binding] (.push on captured out)
+c7_g: none
+c7_f: global.mutation c6 (.set on global CACHE)
+c8_outer: none
+<arrow@L13C41>: hidden.mutation c3 [captured-binding] (update captured n)
+== fn_enum.ts
+<module>: hidden.mutation c3 [captured-binding] (write to captured TopE.B); hidden.mutation c3 [captured-binding] (write to captured TopN.v)
+en_in_fn: hidden.mutation c3 [captured-binding] (write to captured E.B); hidden.mutation c3 [captured-binding] (write to captured N.v)
+== forms.ts
+a1_let_const: local.mutation c1 (.push on local ys); local.mutation c1 (update local n)
+a2_var_before_decl: hidden.mutation c3 [captured-binding] (write to captured n)
+a2b_var_in_block_used_after: local.mutation c1 (.push on local ys)
+a3_fn_decl_in_body: hidden.mutation c3 [captured-binding] (write to captured h.count)
+h: none
+a3b_fn_decl_used_before: hidden.mutation c3 [captured-binding] (write to captured h.count)
+h: none
+a4_param: param.mutation c3 (.push on param p)
+a4b_destructured: param.mutation c3 (.push on param q); param.mutation c3 (.push on param r); param.mutation c3 (.push on param s); param.mutation c3 (.push on param rest)
+a5_catch: hidden.mutation c3 [captured-binding] (write to captured e.seen)
+a5b_catch_destructured: hidden.mutation c3 [captured-binding] (write to captured err.seen)
+a6_for_of: local.mutation c1 (write to local x.seen)
+a6b_for_in: local.mutation c1 (update local i)
+a6c_for_of_let_write: local.mutation c1 (write to local x)
+a6d_for_of_bare_target: none
+a7_class_in_body: hidden.mutation c3 [captured-binding] (write to captured K.count)
+a8_closure_param: none
+<arrow@L16C42>: param.mutation c3 (write to param x.seen)
+a8b_closure_captures_local: none
+<arrow@L17C75>: hidden.mutation c3 [captured-binding] (.push on captured acc)
+a8c_closure_captures_param: none
+<arrow@L18C62>: hidden.mutation c3 [captured-binding] (.push on captured out)
+a8d_fn_expr_name: none
+self: hidden.mutation c3 [captured-binding] (write to captured self.n)
+A9.m: none
+<arrow@L20C29>: this.mutation c3 (write to this field this.n)
+== imports.ts
+<module>: local.mutation c1 (write to local modLet); local.mutation c1 (.push on local modVar); local.mutation c1 (.push on local exported)
+expFn: none
+modFn: none
+i1: none
+i2: global.mutation c6 (.set on global dflt)
+i3: global.mutation c6 (.push on global named); global.mutation c6 (.push on global renamed)
+i4: hidden.mutation c3 [captured-binding] (.push on captured eq)
+i5: global.mutation c6 (.set on global req)
+i6: global.mutation c6 (.push on global destr)
+i7: global.mutation c6 (.push on global exported); global.mutation c6 (write to global ExpCls.n); global.mutation c6 (write to global expFn.n)
+i8: global.mutation c6 (write to global Cls.n); global.mutation c6 (write to global modFn.n); global.mutation c6 (update global modLet); global.mutation c6 (.push on global modVar)
+i9: hidden.mutation c3 [captured-binding] (write to captured En.B); hidden.mutation c3 [captured-binding] (write to captured Nsp.v)
+i10: hidden.mutation c3 [captured-binding] (.push on captured blockVar)
+i11_local_require: local.mutation c1 (write to local fs.patched)
+i12_dynamic: local.mutation c1 (write to local m.patched)
+== imports_js.js
+j1: global.mutation c6 (write to global fs.patched); global.mutation c6 (write to global cache.k)
+j2: hidden.mutation c3 [captured-binding] (write to captured x)
+j3: local.mutation c1 (.push on local y)
+== misc.tsx
+p1_param_reassign: param.mutation c3 (write to param p)
+p2_arguments: hidden.mutation c3 [captured-binding] (write to captured arguments[…])
+Comp: hidden.mutation c3 [ref-cell-write] (write to ref cell r.current); hidden.mutation c3 [ref-cell-write] (write to ref cell r.current)
+== misc2.js
+<module>: global.mutation c6 (write to global F.prototype.x); local.mutation c1 (write to local cache.k)
+F: none
+m1_var_redeclares_param: local.mutation c1 (write to local opts.x)
+m2_iife_module: none
+<fn@L6C45>: param.mutation c3 (write to param jaws.canvas)
+== misc3.js
+<fn@L1C13>: param.mutation c3 (write to param jaws.canvas)
+== module_scope_default.ts
+Store.get: global.mutation c6 (write to global Store.inst)
+== module_scope_var.js
+<module>: hidden.mutation c3 [captured-binding] (write to captured module.exports)
+<fn@L2C18>: hidden.mutation c3 [captured-binding] (update captured counter.n)
+== namespace_nested.ts
+<module>: local.mutation c1 (write to local w.y); hidden.mutation c3 [captured-binding] (write to captured K.x)
+== shadow.ts
+b1_param_shadows_ns: param.mutation c3 (.push on param NS)
+b2_local_shadows_ns: local.mutation c1 (.push on local NS)
+b3_param_shadows_module: param.mutation c3 (.set on param CACHE)
+b4_block_local_shadows_module: local.mutation c1 (.set on local CACHE)
+b6_var_after_write: global.mutation c6 (write to global CACHE)
+b6b_var_after_method: global.mutation c6 (.set on global CACHE)
+b7_block_leak_module: local.mutation c1 (.set on local CACHE); local.mutation c1 (.set on local CACHE)
+b7b_block_leak_ns: local.mutation c1 (.push on local NS); local.mutation c1 (.push on local NS)
+b7c_for_of_leak: local.mutation c1 (.push on local CACHE); local.mutation c1 (.set on local CACHE)
+b7d_block_leak_param: local.mutation c1 (.push on local out); local.mutation c1 (.push on local out)
+b7e_if_leak: local.mutation c1 (.push on local dflt); local.mutation c1 (.set on local dflt)
+b7f_named_leak: local.mutation c1 (.push on local named)
+b9_tdz_let_after: global.mutation c6 (.set on global CACHE)
+b10_catch_shadows_module: global.mutation c6 (.push on global CACHE)
+b11_fn_decl_shadows_module: global.mutation c6 (write to global CACHE.n)
+CACHE: none
+b12_closure_param_shadows_module: none
+<arrow@L21C58>: param.mutation c3 (.push on param CACHE)
+== static_block.ts
+<module>: local.mutation c1 (.push on local seed); global.mutation c6 (.set on global Reg.items)
+sb_in_fn: local.mutation c1 (.push on local l)
