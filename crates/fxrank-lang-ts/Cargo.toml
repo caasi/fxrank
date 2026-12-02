@@ -17,6 +17,7 @@ serde_json = "1"
 swc_common = "23.0.2"
 swc_ecma_ast = "25.0.0"
 swc_ecma_parser = "41.1.1"
+swc_ecma_transforms_base = "=44.0.3"
 swc_ecma_visit = "25.0.0"
 
 [dev-dependencies]

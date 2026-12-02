@@ -139,8 +139,29 @@ pub fn parse_module(
         None,
     );
     let mut parser = Parser::new_from(lexer);
-    let module = parser.parse_module()?;
+    let mut module = parser.parse_module()?;
+    resolve_bindings(&mut module, lang);
     Ok((module, cm))
+}
+
+/// Give each binding a scope-qualified identity (#78): swc's own `resolver` pass
+/// writes a `SyntaxContext` into every `Ident`, so `(sym, ctxt)` names one binding.
+/// Two same-name bindings in different scopes get different contexts, and a use
+/// gets the context of the binding it refers to, with JS hoisting and block rules.
+///
+/// The marks live only for this call: detectors compare contexts for equality and
+/// never read the hygiene data, so no `GLOBALS` is needed after parsing.
+fn resolve_bindings(module: &mut swc_ecma_ast::Module, lang: crate::source::Lang) {
+    use swc_common::{GLOBALS, Globals, Mark};
+    use swc_ecma_visit::VisitMutWith;
+    GLOBALS.set(&Globals::new(), || {
+        let typescript = lang.syntax().typescript();
+        module.visit_mut_with(&mut swc_ecma_transforms_base::resolver(
+            Mark::new(),
+            Mark::new(),
+            typescript,
+        ));
+    });
 }
 
 /// Parse `src` as `lang` and collect its function units.
