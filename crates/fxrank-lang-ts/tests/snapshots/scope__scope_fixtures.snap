@@ -42,7 +42,7 @@ c7_f: global.mutation c6 (.set on global CACHE)
 c8_outer: none
 <arrow@L13C41>: hidden.mutation c3 [captured-binding] (update captured n)
 == fn_enum.ts
-<module>: hidden.mutation c3 [captured-binding] (write to captured TopE.B); hidden.mutation c3 [captured-binding] (write to captured TopN.v)
+<module>: global.mutation c6 (write to global TopE.B); global.mutation c6 (write to global TopN.v)
 en_in_fn: hidden.mutation c3 [captured-binding] (write to captured E.B); hidden.mutation c3 [captured-binding] (write to captured N.v)
 == forms.ts
 a1_let_const: local.mutation c1 (.push on local ys); local.mutation c1 (update local n)
@@ -78,13 +78,13 @@ modFn: none
 i1: none
 i2: global.mutation c6 (.set on global dflt)
 i3: global.mutation c6 (.push on global named); global.mutation c6 (.push on global renamed)
-i4: hidden.mutation c3 [captured-binding] (.push on captured eq)
+i4: global.mutation c6 (.push on global eq)
 i5: global.mutation c6 (.set on global req)
 i6: global.mutation c6 (.push on global destr)
 i7: global.mutation c6 (.push on global exported); global.mutation c6 (write to global ExpCls.n); global.mutation c6 (write to global expFn.n)
 i8: global.mutation c6 (write to global Cls.n); global.mutation c6 (write to global modFn.n); global.mutation c6 (update global modLet); global.mutation c6 (.push on global modVar)
-i9: hidden.mutation c3 [captured-binding] (write to captured En.B); hidden.mutation c3 [captured-binding] (write to captured Nsp.v)
-i10: hidden.mutation c3 [captured-binding] (.push on captured blockVar)
+i9: global.mutation c6 (write to global En.B); global.mutation c6 (write to global Nsp.v)
+i10: global.mutation c6 (.push on global blockVar)
 i11_local_require: local.mutation c1 (write to local fs.patched)
 i12_dynamic: local.mutation c1 (write to local m.patched)
 == imports_js.js
@@ -107,7 +107,7 @@ m2_iife_module: none
 Store.get: global.mutation c6 (write to global Store.inst)
 == module_scope_var.js
 <module>: hidden.mutation c3 [captured-binding] (write to captured module.exports)
-<fn@L2C18>: hidden.mutation c3 [captured-binding] (update captured counter.n)
+<fn@L2C18>: global.mutation c6 (update global counter.n)
 == namespace_nested.ts
 <module>: local.mutation c1 (write to local w.y); hidden.mutation c3 [captured-binding] (write to captured K.x)
 == shadow.ts

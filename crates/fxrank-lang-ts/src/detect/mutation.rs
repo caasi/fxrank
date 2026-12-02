@@ -55,7 +55,7 @@ use swc_ecma_ast::{
 use swc_ecma_visit::{Visit, VisitWith};
 
 use crate::functions::{FnBodyOwned, FnSig};
-use crate::imports::{ImportTable, ImportTarget};
+use crate::imports::{ImportTable, ImportTarget, ModuleBindings};
 use crate::source::SpanLines;
 
 /// Detect mutation effects in `body`, classifying each write by escape analysis.
@@ -68,7 +68,7 @@ pub fn detect(
     is_constructor: bool,
     lines: &SpanLines,
     imports: &ImportTable,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
 ) -> Vec<(Effect, bool)> {
     detect_with_refs(
         body,
@@ -94,7 +94,7 @@ pub fn detect_with_refs(
     is_constructor: bool,
     lines: &SpanLines,
     imports: &ImportTable,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
     extra_refs: &HashSet<String>,
 ) -> Vec<(Effect, bool)> {
     let mut walker = MutationWalker::seed(sig, is_constructor, lines, imports, module_bindings);
@@ -127,7 +127,7 @@ struct MutationWalker<'a> {
     /// Names introduced by the module's top-level declarations. A captured
     /// write whose base is one of these is module-shared state, escalated to
     /// `global.mutation` (class 6) rather than the `hidden.mutation` catch-all.
-    module_bindings: &'a HashSet<String>,
+    module_bindings: &'a ModuleBindings,
     effects: Vec<(Effect, bool)>,
 }
 
@@ -137,7 +137,7 @@ impl<'a> MutationWalker<'a> {
         is_constructor: bool,
         lines: &'a SpanLines,
         imports: &'a ImportTable,
-        module_bindings: &'a HashSet<String>,
+        module_bindings: &'a ModuleBindings,
     ) -> Self {
         let mut params = HashSet::new();
         for pat in &sig.params {
@@ -257,12 +257,15 @@ impl<'a> MutationWalker<'a> {
             || name == "window"
             || self.imports.resolve(name).is_some()
             || self.module_bindings.contains(name)
+            || self.module_bindings.is_top_level(id)
         {
             // A host global (`globalThis`/`window`), an imported binding, or a
             // write to a MODULE top-level binding — module-shared state used for
             // cross-component communication (issue #29). Checked AFTER
             // locals/params, so a function-scoped binding that shadows a module
-            // name still wins.
+            // name still wins. The binding identity also catches the module
+            // bindings that the name list misses (#78): `enum`, `namespace`,
+            // `import x = require()`, and a `var` hoisted out of a top-level block.
             Classification::new(GlobalMutation, 6, false, false, Tier::Heuristic, "global")
         } else {
             // Captured enclosing-function local — hidden from the signature, but
@@ -707,10 +710,11 @@ mod tests {
     /// Parse `src` as JS/TS, find the function named `fn_name`, run the mutation
     /// detector, and return the `(Effect, contained)` pairs.
     fn detect_in_fn(src: &str, fn_name: &str) -> Vec<(Effect, bool)> {
-        let (module, cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = crate::imports::module_bindings(&module);
+        let module_bindings = crate::imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.ts", &lines);
         let unit = units
             .iter()
@@ -818,10 +822,11 @@ mod tests {
         sym_prefix: &str,
         extra_refs: HashSet<String>,
     ) -> Vec<(Effect, bool)> {
-        let (module, cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = crate::imports::module_bindings(&module);
+        let module_bindings = crate::imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.ts", &lines);
         let unit = units
             .iter()

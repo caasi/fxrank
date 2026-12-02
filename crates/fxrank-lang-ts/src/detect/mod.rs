@@ -15,7 +15,7 @@ pub mod risk;
 
 use crate::coverage;
 use crate::functions::{FnBodyOwned, FnUnit};
-use crate::imports::ImportTable;
+use crate::imports::{ImportTable, ModuleBindings};
 use crate::react::{self, HookPhase};
 use crate::source::SpanLines;
 use fxrank_core::confidence::function_confidence;
@@ -38,7 +38,7 @@ pub fn analyze_unit(
     unit: &FnUnit,
     imports: &ImportTable,
     lines: &SpanLines,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
 ) -> Hotspot {
     let gathered: Vec<(Effect, bool)> =
         gather(unit, imports, lines, module_bindings, &HashSet::new());
@@ -150,7 +150,7 @@ fn gather(
     unit: &FnUnit,
     imports: &ImportTable,
     lines: &SpanLines,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
     extra_refs: &HashSet<String>,
 ) -> Vec<(Effect, bool)> {
     let mut effects: Vec<(Effect, bool)> = Vec::new();
@@ -237,7 +237,7 @@ pub fn raw_signals(
     unit: &FnUnit,
     imports: &ImportTable,
     lines: &SpanLines,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
     ref_bindings: &HashSet<String>,
 ) -> RawSignals {
     // Pre-discount effects: PRESERVE the `(Effect, contained)` tuple. The
@@ -589,11 +589,12 @@ mod tests {
     fn unit_and_ctx(
         src: &str,
         fn_name: &str,
-    ) -> (Vec<FnUnit>, ImportTable, HashSet<String>, SpanLines, usize) {
-        let (module, cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
+    ) -> (Vec<FnUnit>, ImportTable, ModuleBindings, SpanLines, usize) {
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = crate::imports::module_bindings(&module);
+        let module_bindings = crate::imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.ts", &lines);
         let idx = units
             .iter()

@@ -13,13 +13,43 @@
 
 use std::collections::{HashMap, HashSet};
 
+use swc_common::SyntaxContext;
 use swc_ecma_ast::{
-    CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Lit, Module, ModuleDecl, ModuleItem, Pat,
-    Stmt, VarDecl,
+    CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Id, Lit, Module, ModuleDecl, ModuleItem,
+    Pat, Stmt, VarDecl,
 };
 use swc_ecma_visit::{Visit, VisitWith};
 
 use crate::detect::mutation::collect_pat_bindings;
+use crate::functions::ModuleScope;
+
+/// What the module binds, for the mutation walker.
+///
+/// `names` is the set of top-level declaration names (issue #29, see
+/// [`module_bindings`]). The binding identities (#78) come from the resolver pass
+/// in `functions::parse_module`: every top-level binding of a module shares one
+/// `SyntaxContext`.
+// No `Default`: its `top_level` would be the empty context, which every ident
+// that the resolver did not mark also has.
+#[derive(Debug)]
+pub struct ModuleBindings {
+    names: HashSet<String>,
+    top_level: SyntaxContext,
+}
+
+impl ModuleBindings {
+    /// `true` when `name` is a top-level declaration name of the module.
+    pub fn contains(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    /// `true` when `id` is a binding of the module scope: a top-level
+    /// declaration or import, also a `var` hoisted out of a top-level block, an
+    /// `enum`, a `namespace` or an `import x = require()`.
+    pub fn is_top_level(&self, id: &Id) -> bool {
+        self.top_level == id.1
+    }
+}
 
 /// Collect the names introduced by **top-level** declarations of `module`.
 ///
@@ -37,16 +67,22 @@ use crate::detect::mutation::collect_pat_bindings;
 /// **Not** collected: export specifiers / re-exports (`export { foo }`,
 /// `export { foo as bar }`, `export * from "x"`) introduce no local declaration;
 /// anonymous default exports have no name to bind; TS-only forms
-/// (`interface`/`type`) have no runtime binding. `enum`/`namespace` DO bind at
-/// runtime but mutating module-shared enum/namespace state is an accepted miss
-/// for this pass (revisit if dogfooding surfaces it). Likewise, only **direct**
-/// module-body declaration items are scanned: a `var` hoisted out of a top-level
-/// `if`/`for` block (`if (c) { var shared = 0; }`) is an accepted miss.
+/// (`interface`/`type`) have no runtime binding. `enum`, `namespace`,
+/// `import x = require()` and a `var` hoisted out of a top-level `if`/`for` block
+/// are not in the name list; the mutation walker finds them by their binding
+/// identity instead ([`ModuleBindings::is_top_level`], #78).
 ///
 /// A mutated module `const`'s contents (`sharedMap.set(...)`, `arr.push(...)`)
 /// already registers as a write on the base ident, so collecting the `const`
 /// name is enough — no `const`-vs-`let` special-casing is needed.
-pub fn module_bindings(module: &Module) -> HashSet<String> {
+pub fn module_bindings(module: &Module, scope: ModuleScope) -> ModuleBindings {
+    ModuleBindings {
+        names: top_level_names(module),
+        top_level: scope.0,
+    }
+}
+
+fn top_level_names(module: &Module) -> HashSet<String> {
     let mut out = HashSet::new();
     for item in &module.body {
         // Bare top-level declarations, `export`ed ones, and NAMED default
@@ -454,8 +490,9 @@ export function exportedFn() {}\n\
 export class ExportedClass {}\n\
 export default function namedDefault() {}\n\
 function withLocals() { const innerLocal = 1; let p = 2; return innerLocal + p; }\n";
-        let (module, _cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
-        let mb = module_bindings(&module);
+        let (module, _cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
+        let mb = module_bindings(&module, scope);
         // Top-level declarations are collected — bare, exported, and named default.
         // Note `withLocals` itself IS a top-level function, so its NAME is collected;
         // only the bindings *inside* its body are not (asserted below).
@@ -495,14 +532,14 @@ function withLocals() { const innerLocal = 1; let p = 2; return innerLocal + p; 
 
         // A module allows only one `export default`, so the named-default CLASS branch
         // needs its own parse (the fixture above exercised the default FUNCTION branch):
-        let (m2, _cm2) = functions::parse_module(
+        let (m2, _cm2, scope2) = functions::parse_module_scoped(
             "export default class NamedDefaultClass {}",
             "t2.ts",
             Lang::Ts,
         )
         .expect("parse");
         assert!(
-            module_bindings(&m2).contains("NamedDefaultClass"),
+            module_bindings(&m2, scope2).contains("NamedDefaultClass"),
             "named `export default class` should be collected"
         );
     }

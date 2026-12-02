@@ -39,7 +39,7 @@ pub const CORPUS_PROFILE: CorpusProfile = CorpusProfile {
 };
 
 use crate::functions::FnUnit;
-use crate::imports::ImportTable;
+use crate::imports::{ImportTable, ModuleBindings};
 use crate::module_map::TsModuleMap;
 use crate::source::{Lang, SpanLines};
 use crate::tsconfig::TsConfig;
@@ -100,7 +100,7 @@ impl Frontend for TsFrontend {
                 .and_then(|e| e.to_str())
                 .and_then(Lang::from_extension)
                 .unwrap_or(self.lang);
-            match functions::parse_module(&source.text, &source.path, dialect) {
+            match functions::parse_module_scoped(&source.text, &source.path, dialect) {
                 Err(e) => {
                     // FIXME(diagnostic-UX): swc Error has no Display; Debug output is
                     // verbose — extract just the message in a later pass.
@@ -110,13 +110,13 @@ impl Frontend for TsFrontend {
                         error: format!("{e:?}"),
                     });
                 }
-                Ok((module, cm)) => {
+                Ok((module, cm, scope)) => {
                     // Keep the SourceMap alive through detection: swc spans are
                     // bare BytePos offsets, and SpanLines needs the same cm that
                     // parsed the file to resolve them to line numbers.
                     let lines = SpanLines::new(cm);
                     let imports = ImportTable::from_module(&module);
-                    let module_bindings = imports::module_bindings(&module);
+                    let module_bindings = imports::module_bindings(&module, scope);
                     let units = functions::collect(&module, &source.path, &lines);
                     if !self.include_tests && is_test_file(&source.path) {
                         output.skipped_tests += units.len();
@@ -194,7 +194,7 @@ impl Frontend for TsFrontend {
 fn analyze_units(
     units: &[FnUnit],
     imports: &ImportTable,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
     lines: &SpanLines,
     module_map: &TsModuleMap,
     out: &mut Vec<Hotspot>,
@@ -398,10 +398,11 @@ mod tests {
             text: src.to_string(),
         };
         let module_map = TsModuleMap::build(&[source]);
-        let (module, cm) = functions::parse_module(src, "t.tsx", Lang::Tsx).expect("parse");
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.tsx", Lang::Tsx).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = imports::module_bindings(&module);
+        let module_bindings = imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.tsx", &lines);
         let mut out = Vec::new();
         let mut records = Vec::new();

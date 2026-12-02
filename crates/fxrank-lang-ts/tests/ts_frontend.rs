@@ -14,10 +14,11 @@ use fxrank_lang_ts::source::{Lang, SpanLines};
 fn analyze_fixture_unit(fixture: &str, fn_name: &str) -> Hotspot {
     let path = format!("{}/tests/fixtures/{fixture}", env!("CARGO_MANIFEST_DIR"));
     let src = std::fs::read_to_string(&path).expect("read fixture");
-    let (module, cm) = functions::parse_module(&src, fixture, Lang::Ts).expect("parse fixture");
+    let (module, cm, scope) =
+        functions::parse_module_scoped(&src, fixture, Lang::Ts).expect("parse fixture");
     let lines = SpanLines::new(cm);
     let imports = ImportTable::from_module(&module);
-    let module_bindings = imports::module_bindings(&module);
+    let module_bindings = imports::module_bindings(&module, scope);
     let units = functions::collect(&module, fixture, &lines);
     let unit = units
         .iter()
@@ -130,10 +131,11 @@ fn analyze_unit_scores_world_effects() {
 fn mutation_effects(fixture: &str, fn_name: &str) -> Vec<(String, bool)> {
     let path = format!("{}/tests/fixtures/{fixture}", env!("CARGO_MANIFEST_DIR"));
     let src = std::fs::read_to_string(&path).expect("read fixture");
-    let (module, cm) = functions::parse_module(&src, fixture, Lang::Ts).expect("parse fixture");
+    let (module, cm, scope) =
+        functions::parse_module_scoped(&src, fixture, Lang::Ts).expect("parse fixture");
     let lines = SpanLines::new(cm);
     let imports = ImportTable::from_module(&module);
-    let module_bindings = imports::module_bindings(&module);
+    let module_bindings = imports::module_bindings(&module, scope);
     let units = functions::collect(&module, fixture, &lines);
     let unit = units
         .iter()
@@ -309,10 +311,11 @@ fn boundary_discount_zeros_contained_local_mutation() {
 fn analyze_unit_pure_fn_scores_zero() {
     // A function with no effects should have max_class 0, own_score 0.0.
     let src = "function pure(x: number): number { return x * 2; }";
-    let (module, cm) = functions::parse_module(src, "pure.ts", Lang::Ts).expect("parse");
+    let (module, cm, scope) =
+        functions::parse_module_scoped(src, "pure.ts", Lang::Ts).expect("parse");
     let lines = SpanLines::new(cm);
     let imports = ImportTable::from_module(&module);
-    let module_bindings = imports::module_bindings(&module);
+    let module_bindings = imports::module_bindings(&module, scope);
     let units = functions::collect(&module, "pure.ts", &lines);
     let unit = units.iter().find(|u| u.symbol == "pure").expect("unit");
     let h = detect::analyze_unit(unit, &imports, &lines, &module_bindings);
@@ -413,10 +416,11 @@ fn pure_as_any_has_exactly_one_type_escape() {
 // ── P1: detectors must not descend into nested function bodies ───────────────
 
 fn analyze_inline_units(src: &str) -> Vec<Hotspot> {
-    let (module, cm) = functions::parse_module(src, "inline.ts", Lang::Ts).expect("parse");
+    let (module, cm, scope) =
+        functions::parse_module_scoped(src, "inline.ts", Lang::Ts).expect("parse");
     let lines = SpanLines::new(cm);
     let imports = ImportTable::from_module(&module);
-    let module_bindings = imports::module_bindings(&module);
+    let module_bindings = imports::module_bindings(&module, scope);
     let units = functions::collect(&module, "inline.ts", &lines);
     units
         .iter()
