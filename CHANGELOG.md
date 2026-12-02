@@ -8,6 +8,71 @@ did in 0.1.1).
 
 ## [Unreleased]
 
+### Changed (breaking)
+
+- **The input is a list of files; a directory argument is an error** ([#96]). The
+  error message gives the replacement: `git -c core.quotePath=false ls-files -- <dir> | fxrank scan --files-from -`.
+  Positional files are roots, as before. The new `--files-from <file|->` reads more
+  files, one path per line, as context (not roots). A list entry whose path is missing,
+  not reachable (a directory on the path without search permission, a symlink loop), a
+  directory or another file that is not a regular file, not UTF-8, does not name the
+  file that it opens once its `..` is removed, or has an unsupported extension is
+  skipped and counted in the new `scope.skipped_unsupported`. A listed file that cannot
+  be read gets a diagnostic.
+- **`--exclude` and the default skip lists are removed.** The caller chooses the files.
+  `git ls-files` lists only tracked files, so it leaves out untracked directories such
+  as `target/`, `node_modules/` and `.venv/`. The short flag `-e` of `--exclude` is
+  removed too.
+- **No file is skipped because of its name or directory.** A test file in the input
+  is scanned. `--include-tests` now controls only test code inside a file (Rust
+  `#[test]`/`#[cfg(test)]`, Python `test_*` functions and test classes). This removes
+  the cause of [#97]: a project under a `tests/` directory gave no hotspots.
+- **Output schema:** `scope.input` is an array: each positional path as given, then
+  the `--files-from` value as given (`-` for a list on stdin). Source text on stdin
+  gives `["stdin"]`. `scope.skipped_excluded` is removed.
+  `scope.skipped_unsupported` is added. `scope.risk_features` and `diagnostics` are
+  sorted by path, so their order does not depend on the order of the input.
+- **Paths in the output are absolute:** each path in the output (for example `path`,
+  `id`, `inherited[].from`, `diagnostics[].path` and `external_reaches[].site`) holds the
+  absolute path of the file: the current directory joined with the path as given, with
+  no `.` or `..` segment. The current directory is the one that getcwd gives, with its
+  symlinks resolved. A symlink in the path is kept, so a module file that is a symlink
+  keeps its place in its crate or package. A path whose `..` comes after a symlink, and
+  that does not name the file that it opens once the `..` is removed, is not used. A file
+  named two ways (also through a symlink) is scanned one time, under the first name. The
+  paths can include your user name. The `--project` path is absolute too.
+- **FxRank builds on Linux and macOS only.** The file identity uses the device and inode
+  of a file, which Windows does not give through std. Windows was never tested.
+- **Library API** (the `fxrank-core` and `fxrank-lang-*` crates):
+  - `fxrank_core::corpus`, with `CorpusProfile` and `CorpusMatcher`, is removed, and so
+    is the `Frontend::corpus_profile` method.
+  - The `CORPUS_PROFILE` constant of each frontend crate is removed, and so is the
+    `is_test_file` function of the Python, TS and Shell crates.
+  - `TsFrontend` has no `include_tests` field. `ShellFrontend` is a unit struct.
+  - `Scope.input` is a `Vec<String>`. `Scope.skipped_excluded` is replaced by
+    `Scope.skipped_unsupported`.
+  - The Rust frontend asks the disk whether a `Cargo.toml` exists in a directory that a
+    `SourceFile.path` names. Give absolute paths, as the CLI does: a relative path is
+    read from the current directory of the process.
+  - `fxrank_lang_rust::module_tree::in_crate_src` is public. The CLI uses it, so that its
+    missing-root check and the module tree agree on which files are in a crate `src/`.
+
+### Added
+
+- A diagnostic for each Python `__init__.py` and Rust crate root that is on disk but not
+  in the input. Without these files, imports of the input files do not resolve. A Rust
+  file needs one of `src/lib.rs` and `src/main.rs`, or, in `src/bin/<name>/`,
+  `src/bin/<name>/main.rs`.
+
+### Fixed
+
+- A scan inside a Python package resolves the relative imports of the package. Before,
+  the module paths had no package name, because the paths did not name the package.
+- A scan inside a Rust `src/` directory names the missing crate root.
+- A Rust crate with no `src/` directory (`lib.rs` next to `Cargo.toml`), below a
+  directory named `src`, keeps its crate root. Before, a `crate::` call in it could
+  resolve to a function of the same name in another crate of the input.
+
 ## [0.5.0] - 2026-12-03
 
 A feature release: a fourth frontend for shell scripts, and scope-aware binding resolution
@@ -323,3 +388,5 @@ rankings shift for affected code.
 [#29]: https://github.com/caasi/fxrank/issues/29
 [#32]: https://github.com/caasi/fxrank/pull/32
 [#33]: https://github.com/caasi/fxrank/pull/33
+[#96]: https://github.com/caasi/fxrank/issues/96
+[#97]: https://github.com/caasi/fxrank/issues/97
