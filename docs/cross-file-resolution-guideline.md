@@ -12,7 +12,7 @@ disagrees with the code, the code is the record of behavior: report the disagree
 finding.
 
 Related shared-model docs: `docs/mutation-classification-guideline.md` (write
-classification), `docs/corpus-profile-guideline.md` (which files are scanned). This
+classification), `docs/input-and-test-code-guideline.md` (which files are scanned). This
 doc governs *what happens between* units once they are scanned.
 
 ## The floor — per-frontend symbol knowledge that exists today
@@ -38,7 +38,7 @@ for the call graph.
 ### In-scope set
 
 One scan defines an **in-scope set**: the union of all sources routed to a frontend
-(a directory walk, or — after 025 — an arbitrary list of file paths). The export
+(the files that the caller names, positional or in a `--files-from` list). The export
 index, the call graph, and reachability are all computed **over exactly this set**.
 A scan is **per-language**: `dispatch` partitions sources by language and hands each
 frontend its whole batch, so a TS file never resolves into a Rust definition. What is
@@ -47,9 +47,9 @@ frontend populates it from its own batch.
 
 ### Roots — the agent's observation focus
 
-A **root** is any unit whose file the agent named explicitly on the CLI (an explicit FILE
-arg, or stdin) — the observation entry point the agent chose. Directory-walked files are
-**context**, not roots. It is a **language-neutral, CLI-level** flag (no program-entry
+A **root** is any unit whose file the agent named on the CLI (a positional FILE
+arg, or stdin) — the observation entry point the agent chose. Files in a `--files-from`
+list are **context**, not roots. It is a **language-neutral, CLI-level** flag (no program-entry
 heuristic). See *Roots — the agent's observation focus* below for the full model + history.
 
 ### Edges — name resolved to definition
@@ -275,9 +275,10 @@ mutating-method allowlists**:
   function calls are never reaches — they resolve via `canonical_path` (see below), not the
   reach mechanism.
 
-Dogfood evidence (Rust, `scan crates/fxrank-cli/src`): the filter took the surface from **160
-reaches** (dominated by `.clone()`/`.push()`/`Some`/`Ok`) down to **32** meaningful qualified
-reaches (`std::fs::*`, `std::io::stdin`, `fxrank_core::CorpusMatcher::build`, …).
+Dogfood evidence (Rust, `scan crates/fxrank-cli/src`, measured before the corpus profiles
+were removed): the filter took the surface from **160 reaches** (dominated by
+`.clone()`/`.push()`/`Some`/`Ok`) down to **32** meaningful qualified reaches (`std::fs::*`,
+`std::io::stdin`, `fxrank_core::CorpusMatcher::build`, …).
 
 ### Lattice note — why *unknown* is not ⊥
 
@@ -305,9 +306,9 @@ There is **no** "unreachable-by-traversal = ⊥" axis in this model — *unknown
 
 ## Roots — the agent's observation focus
 
-A **root** is any unit whose file the agent passed to the CLI as an **explicit FILE
-argument** (or stdin) — the starting point the agent chose to observe. Files discovered by
-**walking a DIRECTORY argument** are **not** roots; they are resolution **context** (the
+A **root** is any unit whose file the agent passed to the CLI as a **positional FILE
+argument** (or stdin) — the starting point the agent chose to observe. Files in a
+**`--files-from` list** are **not** roots; they are resolution **context** (the
 searchable corpus). Roots are **language-neutral** and set at the **CLI discovery seam**
 (`hotspot.root` / `UnitRecord.is_root`), with **no per-language heuristic**. Every unit in an
 explicit file is a root (the whole file is the focus).
@@ -316,17 +317,17 @@ explicit file is a root (the whole file is the focus).
 observing Button.tsx — show me its effect blast-radius, using the rest of the scanned corpus
 as context." So `root` answers *"what is this query's focus?"* — more actionable to an agent
 than guessing a program's real entry points. Examples: `scan Button.tsx` → all of Button.tsx
-is root; `scan src/` → no roots (the whole directory is context).
+is root; `git -c core.quotePath=false ls-files src | scan --files-from -` → no roots (every
+file is context); `git -c core.quotePath=false ls-files src | scan Button.tsx --files-from -`
+→ Button.tsx is root, the rest is context.
 
 `is_root` is **annotation only** — it does **not** seed the fold (the fold is Tarjan-SCC over
 all nodes; `graph.roots()` is test-only). It rides on the record into `apply_fold`, which
 copies it to `hotspot.root`; the CLI also sets `hotspot.root` directly so `--no-resolve`
 (fold skipped) stays consistent.
 
-> **CLI shape (current):** a single path arg — scan one file (→ its units are roots) **or**
-> one directory (→ all context, no roots). A multi-path "focus file + context corpus"
-> invocation (`scan focus.ts src/`) that yields focus-roots *plus* a resolvable corpus is a
-> natural future enhancement, not yet implemented.
+> **CLI shape (current):** positional files are roots, `--files-from` files are context,
+> and a directory argument is an error. See `input-and-test-code-guideline.md`.
 
 ### History — why not heuristic program-entry detection?
 

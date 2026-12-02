@@ -4,8 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-**FxRank** is an *effect-cost profiler for coding agents*. `fxrank scan <path>` analyzes
-Rust, TypeScript/JavaScript, and Python source and emits compact JSON ranking each function by its **own-body effect cost**
+**FxRank** is an *effect-cost profiler for coding agents*. `fxrank scan <files>` analyzes
+Rust, TypeScript/JavaScript, Python and shell source and emits compact JSON ranking each function by its **own-body effect cost**
 (IO, mutation, panic, risk, …), so an agent can find hotspots and refactor toward purer
 cores. It is a *measuring instrument* — it reports facts (effect kind, severity class,
 discount rationale, evidence, confidence, risk), and deliberately gives **no refactoring
@@ -29,7 +29,7 @@ tagged `qualified`/`first_party`); the CLI **partitions records per language**, 
 `SymbolIndex` + `CallGraph`, and runs a Tarjan-SCC-condensed **fold** (`fxrank-core`, parser-free).
 Output gains: `propagated_score`/`propagated_max_class` + an `inherited[]` provenance list
 (`{kind, class, from, via}`) per hotspot; a `root: bool` annotation (the agent's observation
-focus — set at the CLI from explicit FILE args; directory-walked files are context, not roots —
+focus — set at the CLI from positional FILE args; `--files-from` files are context, not roots —
 language-neutral, no program-entry heuristic); and `scope.external_reaches[]`
 (`{specifier, kind, site}`, `kind` ∈ `FirstPartyOutOfScope`|`ThirdParty`) recording the app's
 outward dependency surface. Third-party boundaries stay opaque (class-2 `external.unresolved`), not
@@ -55,8 +55,7 @@ tool, not a hand-maintained page.
 - **README keeps:** the one-line what, the thesis (the `&mut`/`&self` containment-discount
   inversion), a *minimal* install + a 3–4 line quick-start, the scoring model briefly, and a short
   status. Target ~90 lines.
-- **README defers (do NOT re-add):** the exhaustive `--exclude` matcher rules + default list, the
-  full output-JSON example / field-by-field schema, the per-language test-skip rules, and the
+- **README defers (do NOT re-add):** the full output-JSON example / field-by-field schema, the per-language test-skip rules, and the
   install-variant matrix → **`fxrank scan --help`**; the step-by-step lab protocol → the planned
   **`lower-effect-score` skill**; cross-language mutation detail → the **mutation guideline**; full
   scoring and schema → the **code** in `fxrank-core` (`score.rs`, `effect.rs`, `model.rs`);
@@ -96,7 +95,13 @@ A Cargo workspace, one shipped binary, language frontends feature-gated:
   orchestrated by `detect::analyze_unit`. Parses with libcst (crate dep `libcst`, lib
   name `libcst_native`, `default-features = false` for a pure-Rust build), syntactic
   (no type checker), like the other frontends.
-- **`crates/fxrank-cli`** (package/binary `fxrank`) — args (clap), file discovery,
+- **`crates/fxrank-lang-shell`** — the `brush-parser`-based Bash/POSIX frontend (behind
+  the `shell` feature). `functions` (function units, plus a synthetic `<script>` unit for
+  the top-level statements), `walk` (the one shared descent over a unit body),
+  `bindings` (the local names of a function, for the mutation class), and
+  `detect/{calls,mutation,refs,risk}` orchestrated by `detect::analyze_unit`. Syntactic,
+  like the other frontends.
+- **`crates/fxrank-cli`** (package/binary `fxrank`) — args (clap), reading the input files,
   feature-gated dispatch, compact JSON to stdout.
 
 ## Commands
@@ -110,12 +115,12 @@ cargo clippy --workspace --all-targets -- -D warnings    # CI gate — warnings 
 cargo build -p fxrank --no-default-features --features rust    # slim Rust-only build
 cargo build -p fxrank --no-default-features --features ts      # slim TS-only build
 cargo build -p fxrank --no-default-features --features python  # slim Python-only build
-cargo run -p fxrank -- scan <path>                       # run the tool
-cargo run -p fxrank -- scan crates/ | jq                 # dogfood on our own source (with cross-file propagation)
-cargo run -p fxrank -- scan crates/ --no-resolve         # per-file own scores only (skip cross-file resolution + propagation)
-cargo run -p fxrank -- scan crates/ --include-tests      # score test code too (skipped by default)
-cargo run -p fxrank -- scan crates/fxrank-lang-python/src/  # dogfood the Python frontend's own Rust source
-cargo run -p fxrank -- scan <path> --exclude 'node_modules,*.min.js,*.stories.*'  # replaces the default skip list
+cargo build -p fxrank --no-default-features --features shell   # slim shell-only build
+cargo run -p fxrank -- scan <file>...                    # run the tool; the named files are roots
+git -c core.quotePath=false ls-files crates | cargo run -p fxrank -- scan --files-from - | jq   # dogfood on our own source (with cross-file propagation)
+git -c core.quotePath=false ls-files crates | cargo run -p fxrank -- scan --files-from - --no-resolve     # per-file own scores only
+git -c core.quotePath=false ls-files crates | cargo run -p fxrank -- scan --files-from - --include-tests  # score in-file test code too (skipped by default)
+git -c core.quotePath=false ls-files crates/fxrank-lang-python/src | cargo run -p fxrank -- scan --files-from -  # the Python frontend's own Rust source
 echo 'function f(): void {}' | cargo run -p fxrank -- scan --lang ts -      # scan a TS fragment from stdin
 echo 'def f(): pass' | cargo run -p fxrank -- scan --lang python -           # scan a Python fragment from stdin
 cargo insta review                                       # accept snapshot test changes (insta)
@@ -125,7 +130,7 @@ cargo install --git https://github.com/caasi/fxrank fxrank  # install the latest
 
 CI (`.github/workflows/ci.yml`) gates `fmt --check`, `clippy --workspace --all-targets -D
 warnings`, `test --workspace`, all slim builds (`--features` `rust`, `ts`, `python`,
-`shell`, and no features), and a Rust dogfood `scan crates/`. `test --workspace` includes
+`shell`, and no features), and a Rust dogfood scan of `git -c core.quotePath=false ls-files crates`. `test --workspace` includes
 `crates/fxrank-cli/tests/dogfood_snapshots.rs`, which pins the ranked JSON of a scan over each
 language's committed fixtures (accept a change with `cargo insta review`). Run the first three
 locally before pushing.
@@ -265,30 +270,20 @@ See `docs/cross-file-resolution-guideline.md`.
   `escapes() == true` (capability risks that propagate through the cross-file fold, spec 025)
   — calling a function that invokes `sudo rm -rf` should make the caller's propagated score
   reflect that, not encapsulate it the way an `unsafe`-only risk would.
-- **`--exclude` is a three-class matcher** (spec 004, `fxrank_core::corpus::CorpusMatcher`):
-  a no-`/` literal prunes a matching directory and excludes a matching file; a no-`/` glob
-  (`*.min.js`, `*.stories.*`) excludes files only (never prunes a same-named dir); a
-  `/`-bearing glob filters files by relative path. It **replaces** the default glob list
-  when given. The **default is the union of the enabled frontends' `CorpusProfile`
-  constants** (`pub const CORPUS_PROFILE` in each `fxrank-lang-*` crate) plus a
-  language-neutral `.git` baseline (`CorpusProfile::COMMON`). In a full build this covers:
-  `target` (Rust), `node_modules`/`__mocks__`/minified bundles/stories/jest files (TS), and
-  `.venv`/`__pycache__`/build-artifact dirs/protobuf generated files (Python). A slim build
-  (`--features ts`) only includes what its enabled frontends declare. In addition, a
-  **content-marker prune** (`pyvenv.cfg` → prune that dir; from Python's profile, so present
-  whenever the `python` feature is compiled in) runs independently of `--exclude` and is
-  not disabled when `--exclude` is given. Files dropped by the
-  matcher are counted in `scope.skipped_excluded` (directory prunes and marker prunes are
-  not counted — they are never read). `--exclude` applies only to directory scans; an
-  explicitly named file/stdin is always scanned. See `docs/corpus-profile-guideline.md`
-  for the full per-language channel breakdown.
+- **The input is a list of files, never a directory** (`docs/input-and-test-code-guideline.md`).
+  The caller chooses the files:
+  `git -c core.quotePath=false ls-files -- <dir> | fxrank scan --files-from -`. FxRank has no
+  skip list of its own for vendored code, build output or test files. A directory argument
+  is an error. Positional files are roots; `--files-from` files are context. `--include-tests`
+  controls only test code inside a file (Rust `#[test]`/`#[cfg(test)]`, Python `test_*` and
+  test classes). A test file that is in the input is scanned.
 - Tests use a shared `analyze_fixture(name)` helper reading `tests/fixtures/*.rs`
   (subdir — cargo does not compile those as test targets). Snapshot tests use `insta`.
 
-## Dogfooding caveat (real, from running `fxrank scan crates/`)
+## Dogfooding caveat (real, from a scan of `crates/`)
 
-The tool correctly surfaces genuine production hotspots (`run_scan`, `walk_dir` — the IO
-boundaries) with accurate evidence, and the discount correctly keeps the pervasive
+The tool correctly surfaces genuine production hotspots (`run_scan` — the IO
+boundary) with accurate evidence, and the discount correctly keeps the pervasive
 `&mut self` visitor accumulation *low* (no false alarms). Test code is now **skipped by
 default** (`#[test]`/`#[bench]` functions and `#[cfg(test)]` modules; pass `--include-tests`
 to score it), so the old "`assert!`/`assert_eq!` register as `panic` and dominate raw
@@ -299,13 +294,13 @@ rankings" noise is gone for normal scans. Test-skip now also covers a **bare
 here (deferred — tracked by #53); and compound `#[cfg(all(test, …))]` is intentionally
 not matched.
 
-## Dogfooding the TS frontend (running `fxrank scan crates/fxrank-lang-ts/src/`)
+## Dogfooding the TS frontend (a scan of `crates/fxrank-lang-ts/src/`)
 
 Dogfooding the Rust frontend on the new TS-frontend Rust code validated the containment
 discount on our own visitor pattern: every swc walker (`CallWalker`, `RiskWalker`,
 `AnyBodyWalker`, `Collector`) lands at class 2 because their `&mut self` `param.mutation`
 is correctly discounted — the pervasive visitor-accumulation pattern stays low with no
-false alarms. The real IO boundaries (`run_scan`, `walk_dir`) surface at class 7 as
+false alarms. The real IO boundary (`run_scan`) surfaces at class 7 as
 expected. Core scoring functions score near zero.
 
 **Caveat surfaced (now fixed, #53):** standalone module-level `#[cfg(test)] fn` helpers

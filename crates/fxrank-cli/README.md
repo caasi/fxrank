@@ -2,10 +2,10 @@
 
 **An effect-cost profiler for coding agents.**
 
-`fxrank scan <path>` analyzes Rust, TypeScript/JavaScript, Python and shell source and emits compact
-JSON ranking each function by its **effect cost** — how much IO, mutation, panic, and
-risk it carries in its own body — so an agent (or a human) can find the hotspots worth
-refactoring toward a purer core.
+`fxrank scan <files>` analyzes Rust, TypeScript/JavaScript, Python and shell source and
+emits compact JSON ranking each function by its **effect cost** — how much IO, mutation,
+panic, and risk it carries in its own body — so an agent (or a human) can find the
+hotspots worth refactoring toward a purer core.
 
 FxRank is a *measuring instrument*, not a linter. It reports facts — effect kind,
 severity class, why a discount applied, the evidence, a confidence, and risk flags — and
@@ -24,7 +24,7 @@ discount** driven by how much of a signature is typed.
 ## Install
 
 Requires a stable Rust toolchain (edition 2024, Rust ≥ 1.88; install via
-[rustup](https://rustup.rs)).
+[rustup](https://rustup.rs)). Builds on Linux and macOS only.
 
 ```bash
 cargo install fxrank
@@ -43,27 +43,28 @@ cargo install fxrank --no-default-features --features shell   # shell only
 ## Usage
 
 ```bash
-fxrank scan src/                 # scan a directory (recurses by extension, symlink-safe)
-fxrank scan src/lib.rs           # scan one Rust file
-fxrank scan app/                 # .rs → Rust; .ts/.tsx/.js/.jsx → TS/JS; .py → Python; .sh/.bash → shell
-fxrank scan src/ --limit 20      # keep only the top-20 hotspots
+fxrank scan src/lib.rs           # scan one Rust file; its functions are roots
+git -c core.quotePath=false ls-files src | fxrank scan --files-from -   # scan the files of a project, as context
+git -c core.quotePath=false ls-files src | fxrank scan --files-from - --limit 20   # keep only the top-20 hotspots
 cat foo.rs | fxrank scan         # read Rust from stdin
 cat foo.ts | fxrank scan --lang ts   # read TS/JS from stdin (--lang: ts, tsx, js, jsx, python, shell)
 ```
 
-Test code is excluded by default (pass `--include-tests` to score it). `--exclude`
-controls corpus hygiene for directory scans (vendored bundles, stories, `jest.setup`,
-etc. are skipped by default); see the repository for the full matcher semantics.
+The extension of each file selects the frontend: `.rs` → Rust; `.ts`, `.tsx`, `.js`,
+`.jsx`, `.mjs`, `.cjs` → TS/JS; `.py` → Python; `.sh`, `.bash` → shell. A directory
+argument is an error: you choose the files, for example with `git ls-files`. In-file test
+code (Rust `#[test]`, Python `test_*`) is skipped by default; pass `--include-tests` to
+score it.
 
 Output is **compact JSON on stdout** (built for agents — pipe through `jq`):
 
 ```jsonc
 {
-  "scope":   { "input": "src", "files": 6, "parsed": 6, "functions": 37, "skipped_tests": 0, "skipped_excluded": 0, "risk_features": [] },
+  "scope":   { "input": ["-"], "files": 6, "parsed": 6, "functions": 37, "skipped_tests": 0, "skipped_unsupported": 0, "risk_features": [] },
   "summary": { "own_score": 42.5, "max_class": 7, "risk_weight": 0, "confidence": 0.6 },
   "hotspots": [
     {
-      "id": "src/main.rs:48:4:run_scan",
+      "id": "/home/me/proj/src/main.rs:48:4:run_scan",
       "symbol": "run_scan",
       "max_class": 7, "own_score": 42.5, "confidence": 0.6,
       "effects": [
