@@ -15,9 +15,8 @@ plan 030 landed for Python (`crates/fxrank-lang-python/src/scope.rs`, with the m
 ported onto `ScopeTree::resolve`). The **Rust frontend conforms** through a lexical scope
 stack in its mutation walker (spec 031). The **TS/JS frontend conforms** through swc's own
 `resolver` pass, which gives each binding the identity `(sym, ctxt)` (spec 033). All three
-frontends now conform. It is not a contract; nothing is required to
-conform, and where this disagrees with the code, the code wins — but during plan 030 this file
-and the code are written together.
+frontends now conform. It is not a contract. Where this disagrees with the code, the code is
+the record of behavior: report the disagreement as a finding.
 
 Related shared-model docs: `mutation-classification-guideline.md` (this doc feeds it —
 resolution produces the `BindingOrigin` that guideline's cascade maps to an effect);

@@ -7,9 +7,9 @@ through (**opaque boundaries**, the one *unknown*).
 
 This is a **descriptive reference** for the shared cross-language model. Part of it
 is **implemented today** (the per-frontend symbol tables in *The floor* below); the
-rest is the **target model** that spec 025 builds. It is not a contract; nothing is
-required to conform. Where this disagrees with the code, the code wins — but during
-025 this file and the code are written together.
+rest is the **target model** that spec 025 builds. It is not a contract. Where this
+disagrees with the code, the code is the record of behavior: report the disagreement as a
+finding.
 
 Related shared-model docs: `docs/mutation-classification-guideline.md` (write
 classification), `docs/corpus-profile-guideline.md` (which files are scanned). This
@@ -192,8 +192,7 @@ TS/Python as weaker: they simply **lack Rust's cheap proof** and so keep only th
 **inline-non-escaping consumption** (the closure passed directly to a synchronous
 `.forEach`/`.map`/`.for_each` and never stored/returned/spawned) — would let TS/Python re-contain
 too; flagged as a future refinement in `mutation-classification-guideline.md`. Evidence and the
-FP/TP split that drove this: `docs/032-nested-unit-dogfood.md` (Q5) and
-`adding-a-language-frontend.md` §3.1.
+FP/TP split that drove this: `docs/032-nested-unit-dogfood.md` (Q5).
 
 ### The opaque boundary — the one *unknown*
 
@@ -441,9 +440,9 @@ memo-wrapper unwrapping). If a future task genuinely needs *program*-entry detec
   above). `is_root` is always emitted `false` (per the shared *Roots* model above); the CLI sets
   roots from explicit FILE args.
 
-## Schema additions this model requires (enumerated in spec 025)
+## Schema that this model added (spec 025)
 
-None of these exist in the current core model; spec 025 must add and test them:
+Spec 025 added these to the core model:
 
 - **`EffectKind::ExternalUnresolved`** (wire `external.unresolved`, class 2) — the capped
   opaque-boundary token.

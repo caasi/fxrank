@@ -80,7 +80,8 @@ skill.
 - **Confidence** reflects how much a signal leaned on syntax-only heuristics (FxRank does
   no type inference); the function-level value is the weakest link.
 
-Full detail: [spec 001](docs/superpowers/specs/001-fxrank-rust-effect-scanner.md).
+Full detail: [`docs/effect-scoring-guideline.md`](docs/effect-scoring-guideline.md) and
+`crates/fxrank-core/src/score.rs`.
 
 ## Status
 

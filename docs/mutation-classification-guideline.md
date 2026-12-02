@@ -58,8 +58,8 @@ analyze it as its own unit, it threads in the **enclosing** unit's binding sets:
 `&mut`-param set, the shared-`&`-ref set, the owned-local (`let`/`let mut`) set, and the module
 `static`s. This is the **capture environment** — it supplies classification *context*
 downward and carries **no** effects (the closure still owns its own effects, so there is **no
-double-count**; the #83 boundary for *effects* is intact). See
-`adding-a-language-frontend.md` §3.1 for the cross-language principle.
+double-count**; the #83 boundary for *effects* is intact). The cross-language principle is in
+*Cross-language — an epistemic limit* below.
 
 **The captured-write cascade.** A write whose base is **not** in the closure's OWN sets is
 looked up in the capture environment and classified by **what it is there**:

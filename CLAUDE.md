@@ -37,6 +37,12 @@ followed. `--no-resolve` disables the whole pass (per-file own scores only). **O
 byte-identical to pre-025** — propagation only *adds* fields. Deferred: module-tree precise
 resolution (#36), React-inheritance fold retrofit (#37); see spec 025 §13a.
 
+## Before you work on a language frontend
+
+Before you design, build or change a language frontend, read
+`docs/adding-a-language-frontend.md`. This also applies to a design note for a future frontend.
+The guide gives each decision a frontend makes, and the guideline or code that governs it.
+
 ## Public docs strategy (README & homepage) — keep them slim
 
 The `README.md` and the GitHub Pages homepage are **public PR / marketing surfaces for fast
@@ -53,7 +59,8 @@ tool, not a hand-maintained page.
   full output-JSON example / field-by-field schema, the per-language test-skip rules, and the
   install-variant matrix → **`fxrank scan --help`**; the step-by-step lab protocol → the planned
   **`lower-effect-score` skill**; cross-language mutation detail → the **mutation guideline**; full
-  scoring/schema → **spec 001**; known-limitations + roadmap churn → the **issue tracker**.
+  scoring and schema → the **code** in `fxrank-core` (`score.rs`, `effect.rs`, `model.rs`);
+  known-limitations + roadmap churn → the **issue tracker**.
 - **Homepage** (orphan `gh-pages` branch, served at `https://caasi.github.io/fxrank/`; PRs target
   `gh-pages`) is the *more radical* version: durable *why* only, zero styling, pure semantic HTML
   that is machine-readable (a `<meta name="fxrank:*">` contract + JSON-LD + an embedded
@@ -61,7 +68,7 @@ tool, not a hand-maintained page.
 
 **Future agents:** when updating these surfaces, resist re-bloating them. If you're tempted to
 paste a flag table, a schema dump, or a roadmap section into the README, that detail belongs in
-`--help` / the spec / the issue tracker — add a pointer, not the content.
+`--help` / the code / the issue tracker — add a pointer, not the content.
 
 ## Workspace layout
 
@@ -211,7 +218,7 @@ The cross-file layer lives in `fxrank-core` (`record`/`resolve`/`graph`/`fold`) 
 **parser-free**: frontends emit neutral `UnitRecord`s and tag refs `qualified`/`first_party`
 (a `bool`); core only branches on those bools — no language syntax in resolution. A module's
 import-time code is scored as a synthetic `<module>` unit (own-body = top-level statements only).
-See spec 025 + `docs/cross-file-resolution-guideline.md`.
+See `docs/cross-file-resolution-guideline.md`.
 
 - **Adding a detector** = one `effects.extend(<detector>::detect(...))` line in
   `detect/mod.rs::gather`. Each detector is a `syn::visit::Visit` walker following the
@@ -225,7 +232,8 @@ See spec 025 + `docs/cross-file-resolution-guideline.md`.
 - **`proc-macro2` needs the `span-locations` feature** (set in `fxrank-lang-rust/Cargo.toml`)
   or every `span.start().line` is `0`. **`syn` needs the `visit` feature** for the walkers.
   Both are load-bearing.
-- **Wire-format decisions** (locked in the spec): `own_score` is an `f64`, so whole values
+- **Wire-format decisions** (the output is an interface: change it only after the maintainer
+  approves): `own_score` is an `f64`, so whole values
   render as `3.0` (not `3`). **Per-effect `confidence` is NOT serialized** — confidence is
   computed per detection but only surfaced at the function level (`hotspots[].confidence`,
   the weakest-link min). `effects[]` carry no `confidence` field.
@@ -359,7 +367,7 @@ canonical model**: the same write *concept* produces the same `EffectKind`/class
 `hidden` across frontends, with a consistent `hidden.mutation` subreason vocabulary —
 `interior-mut` (interior mutability through a shared `&`/receiver), `captured-binding`
 (a captured/unresolved base), `ref-cell-write` (TS `useRef().current`). The descriptive
-**source of truth is `docs/mutation-classification-guideline.md`** (the shared model + the
+model is in **`docs/mutation-classification-guideline.md`** (the shared model + the
 intentional per-language differences that are *kept*, not unified).
 
 Each frontend keeps its **own native walk** — there is no shared classifier crate. What changed:
@@ -392,24 +400,32 @@ modeling, so the shadow wins in both frontends.
 
 ## Design artifacts & workflow
 
-Specs live in `docs/superpowers/specs/`, implementation plans in `docs/superpowers/plans/`
-(the `superpowers` skill default location), with matching 3-digit prefixes
-(`docs/superpowers/specs/001-*` ↔ `docs/superpowers/plans/001-*`). `docs/superpowers/specs/001-fxrank-rust-effect-scanner.md` is the
-source of truth for every score, class, discount, and schema field — **read it before
-changing scoring behavior**; when code and spec disagree, the spec wins. (For mutation
-classification specifically, `docs/superpowers/specs/008-cross-language-mutation-alignment.md` + the guideline
-above govern the cross-frontend behavior. For **cross-file resolution + call-graph propagation**,
-`docs/superpowers/specs/025-cross-file-resolution-and-propagation.md` + `docs/cross-file-resolution-guideline.md`
-govern — read §13/§13a for the current Known Limitations and the deferred 3e/3f.) Spec 001's *Known
-Limitations* section records the older deferrals; note **call-graph propagation / `inherited_score` is
-now DELIVERED by spec 025** (no longer deferred), while FFI call-site detection, `global.mutation` class-4
-downgrade, and a full semantic/type-resolution pass remain.
+Evidence comes before documents. First find out how the code behaves: run a spike, a test or a
+scan. Then write only the document that the work still needs.
 
-The **specs are historical reference** — a contributor reads one only when the shared-knowledge
-docs contradict themselves or the code (the spec is the tie-breaker of record). Day-to-day work
-starts from `docs/README.md` (the shared-knowledge index) and the descriptive guidelines it maps;
-adding a new language frontend is fully driven by `docs/adding-a-language-frontend.md` (a
-prescriptive checklist that composes the mutation / corpus / cross-file guidelines + the core code).
+- **The code and its tests are the record of behavior.** Weights, discounts, `own_score` and
+  `rank_key` are in `crates/fxrank-core/src/score.rs`. The effect and risk kinds, with their
+  classes, are in `effect.rs`. The output schema is the serialized types in `model.rs`,
+  `record.rs` and `effect.rs`.
+- **A disagreement between a document and the code is a finding.** Do not change the code to
+  match a spec or a guideline. Report the disagreement, with the test or scan output that shows
+  what the code does. The maintainer decides which side is wrong. If the code is right, correct
+  the document.
+- **Write a spec only for a decision that the maintainer must approve before the build:** an
+  interface that other code uses, or a data model. Write it from measurements. Give the command or
+  the test that produced each claim. While its branch is open, an approved spec records what the
+  maintainer agreed to for that work.
+- **Write a plan only for an ordered sequence of work that does not fit in one session.** A spec
+  does not need a plan.
+- **Location:** specs are in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/`, with a
+  3-digit prefix. A plan uses the prefix of its spec. The directory name stays the same, because
+  issues and commit messages link to these paths.
+
+A merged spec is a record of a decision and its reason, not a contract. Read one when you need
+the reason for a decision: 001 (the scoring model), 008 (mutation alignment), 025 (cross-file
+resolution and propagation; §13 and §13a give its known limits). Day-to-day work starts from
+`docs/README.md` (the shared-knowledge index) and the guidelines that it maps. To add a language
+frontend, follow `docs/adding-a-language-frontend.md`.
 
 ## Reviewing changes: use model-diverse reviewers
 
