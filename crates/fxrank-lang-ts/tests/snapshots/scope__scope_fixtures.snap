@@ -26,15 +26,15 @@ k4_local_fetch_shadow: net.fs.db c7 (fetch(…))
 fetch: none
 == closure.ts
 c1_outer_local_named_like_module: none
-<arrow@L5C79>: global.mutation c6 (.push on global CACHE)
+<arrow@L5C79>: hidden.mutation c3 [captured-binding] (.push on captured CACHE)
 c2_outer_param_named_like_module: none
-<arrow@L6C66>: global.mutation c6 (.push on global CACHE)
+<arrow@L6C66>: hidden.mutation c3 [captured-binding] (.push on captured CACHE)
 c3_outer_local_named_like_ns: none
-<arrow@L7C72>: none
+<arrow@L7C72>: hidden.mutation c3 [captured-binding] (.push on captured NS)
 c4_outer_param_named_like_import: none
-<arrow@L8C66>: global.mutation c6 (.push on global named)
+<arrow@L8C66>: hidden.mutation c3 [captured-binding] (.push on captured named)
 c5_outer_local_named_like_storage: none
-<arrow@L9C87>: net.fs.db c7 (localStorage.push(…))
+<arrow@L9C87>: net.fs.db c7 (localStorage.push(…)); hidden.mutation c3 [captured-binding] (.push on captured localStorage)
 c6_nested_fn_captures: none
 inner: hidden.mutation c3 [captured-binding] (.push on captured out)
 c7_g: none

@@ -15,8 +15,8 @@ use std::collections::{HashMap, HashSet};
 
 use swc_common::SyntaxContext;
 use swc_ecma_ast::{
-    CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Id, Lit, Module, ModuleDecl, ModuleItem,
-    Pat, Stmt, VarDecl,
+    AssignTarget, CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Id, Ident, Lit, Module,
+    ModuleDecl, ModuleItem, Pat, SimpleAssignTarget, Stmt, VarDecl,
 };
 use swc_ecma_visit::{Visit, VisitWith};
 
@@ -28,13 +28,15 @@ use crate::functions::ModuleScope;
 /// `names` is the set of top-level declaration names (issue #29, see
 /// [`module_bindings`]). The binding identities (#78) come from the resolver pass
 /// in `functions::parse_module`: every top-level binding of a module shares one
-/// `SyntaxContext`.
+/// `SyntaxContext`, and `declared` holds every binding that the file declares, so
+/// a use that matches none of them is an ambient (undeclared) name.
 // No `Default`: its `top_level` would be the empty context, which every ident
 // that the resolver did not mark also has.
 #[derive(Debug)]
 pub struct ModuleBindings {
     names: HashSet<String>,
     top_level: SyntaxContext,
+    declared: HashSet<Id>,
 }
 
 impl ModuleBindings {
@@ -48,6 +50,13 @@ impl ModuleBindings {
     /// `enum`, a `namespace` or an `import x = require()`.
     pub fn is_top_level(&self, id: &Id) -> bool {
         self.top_level == id.1
+    }
+
+    /// `true` when `id` is declared in the file below the module scope: in a
+    /// function or a block. Seen from a unit that does not declare it, such a
+    /// binding belongs to an enclosing function or block (a capture).
+    pub fn is_enclosed(&self, id: &Id) -> bool {
+        !self.is_top_level(id) && self.declared.contains(id)
     }
 }
 
@@ -79,7 +88,80 @@ pub fn module_bindings(module: &Module, scope: ModuleScope) -> ModuleBindings {
     ModuleBindings {
         names: top_level_names(module),
         top_level: scope.0,
+        declared: declared_bindings(module),
     }
+}
+
+/// Every binding that the file declares, at any depth, as `(sym, ctxt)`.
+fn declared_bindings(module: &Module) -> HashSet<Id> {
+    struct Decls(HashSet<Id>);
+    impl Decls {
+        fn add(&mut self, id: &Ident) {
+            self.0.insert(id.to_id());
+        }
+    }
+    impl Visit for Decls {
+        fn visit_binding_ident(&mut self, n: &swc_ecma_ast::BindingIdent) {
+            self.add(&n.id);
+        }
+        // `x = 1` has a BindingIdent target, but it declares nothing.
+        fn visit_assign_target(&mut self, n: &AssignTarget) {
+            if !matches!(n, AssignTarget::Simple(SimpleAssignTarget::Ident(_))) {
+                n.visit_children_with(self);
+            }
+        }
+        fn visit_object_pat_prop(&mut self, n: &swc_ecma_ast::ObjectPatProp) {
+            if let swc_ecma_ast::ObjectPatProp::Assign(a) = n {
+                self.add(&a.key.id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_fn_decl(&mut self, n: &swc_ecma_ast::FnDecl) {
+            self.add(&n.ident);
+            n.visit_children_with(self);
+        }
+        fn visit_class_decl(&mut self, n: &swc_ecma_ast::ClassDecl) {
+            self.add(&n.ident);
+            n.visit_children_with(self);
+        }
+        fn visit_fn_expr(&mut self, n: &swc_ecma_ast::FnExpr) {
+            if let Some(id) = &n.ident {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_class_expr(&mut self, n: &swc_ecma_ast::ClassExpr) {
+            if let Some(id) = &n.ident {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_import_named_specifier(&mut self, n: &swc_ecma_ast::ImportNamedSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_import_default_specifier(&mut self, n: &swc_ecma_ast::ImportDefaultSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_import_star_as_specifier(&mut self, n: &swc_ecma_ast::ImportStarAsSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_ts_import_equals_decl(&mut self, n: &swc_ecma_ast::TsImportEqualsDecl) {
+            self.add(&n.id);
+        }
+        fn visit_ts_enum_decl(&mut self, n: &swc_ecma_ast::TsEnumDecl) {
+            self.add(&n.id);
+            n.visit_children_with(self);
+        }
+        fn visit_ts_module_decl(&mut self, n: &swc_ecma_ast::TsModuleDecl) {
+            if let swc_ecma_ast::TsModuleName::Ident(id) = &n.id {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+    }
+    let mut decls = Decls(HashSet::new());
+    module.visit_with(&mut decls);
+    decls.0
 }
 
 fn top_level_names(module: &Module) -> HashSet<String> {

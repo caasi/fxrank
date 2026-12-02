@@ -279,6 +279,11 @@ impl<'a> MutationWalker<'a> {
             Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
         } else if self.params.contains(id) {
             Classification::new(ParamMutation, 3, false, false, Tier::Heuristic, "param")
+        } else if self.module_bindings.is_enclosed(id) {
+            // A binding of an enclosing function or block, written from a nested
+            // unit (#78). Its name can match a module binding or an import; the
+            // binding identity says it is the enclosing one, so it is captured.
+            captured()
         } else if name == "globalThis"
             || name == "window"
             || self.imports.resolve(name).is_some()
@@ -294,10 +299,9 @@ impl<'a> MutationWalker<'a> {
             // `import x = require()`, and a `var` hoisted out of a top-level block.
             Classification::new(GlobalMutation, 6, false, false, Tier::Heuristic, "global")
         } else {
-            // Captured enclosing-function local — hidden from the signature, but
-            // NOT module-shared (not in `module_bindings`), so it stays class 3.
-            Classification::new(HiddenMutation, 3, false, true, Tier::Heuristic, "captured")
-                .with_subreason("captured-binding")
+            // No binding in the file: an ambient name (`document`, `process`, an
+            // undeclared global). Hidden from the signature, not module-shared.
+            captured()
         }
     }
 
@@ -336,7 +340,7 @@ impl<'a> MutationWalker<'a> {
         matches!(
             strip_place_wrappers(expr),
             Expr::Ident(id)
-                if !self.is_own(id)
+                if self.module_bindings.is_top_level(&id.to_id())
                     && matches!(self.imports.import_target(&id.sym), Some(ImportTarget::Namespace))
         )
     }
@@ -353,7 +357,11 @@ impl<'a> MutationWalker<'a> {
     fn is_web_global_receiver(&self, expr: &Expr) -> bool {
         match strip_place_wrappers(expr) {
             // bare `sessionStorage` — shadow-aware.
-            Expr::Ident(id) => is_web_storage_name(&id.sym) && !self.is_own(id),
+            Expr::Ident(id) => {
+                is_web_storage_name(&id.sym)
+                    && !self.is_own(id)
+                    && !self.module_bindings.is_enclosed(&id.to_id())
+            }
             // `window.sessionStorage` / `globalThis.indexedDB` — the alias is not
             // shadow-checked, matching the read-side canonicalization.
             Expr::Member(MemberExpr {
@@ -370,6 +378,19 @@ impl<'a> MutationWalker<'a> {
             _ => false,
         }
     }
+}
+
+/// The captured-binding row of the escape-classification table.
+fn captured() -> Classification {
+    Classification::new(
+        EffectKind::HiddenMutation,
+        3,
+        false,
+        true,
+        Tier::Heuristic,
+        "captured",
+    )
+    .with_subreason("captured-binding")
 }
 
 /// The ambient web-storage global names the call detector owns (see `detect/calls.rs`).
