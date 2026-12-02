@@ -13,13 +13,52 @@
 
 use std::collections::{HashMap, HashSet};
 
+use swc_common::SyntaxContext;
 use swc_ecma_ast::{
-    CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Lit, Module, ModuleDecl, ModuleItem, Pat,
-    Stmt, VarDecl,
+    AssignTarget, CallExpr, Callee, Decl, DefaultDecl, Expr, ExprStmt, Id, Ident, Lit, Module,
+    ModuleDecl, ModuleItem, Pat, SimpleAssignTarget, Stmt, VarDecl,
 };
 use swc_ecma_visit::{Visit, VisitWith};
 
 use crate::detect::mutation::collect_pat_bindings;
+use crate::functions::ModuleScope;
+
+/// What the module binds, for the mutation walker.
+///
+/// `names` is the set of top-level declaration names (issue #29, see
+/// [`module_bindings`]). The binding identities (#78) come from the resolver pass
+/// in `functions::parse_module`: every top-level binding of a module shares one
+/// `SyntaxContext`, and `declared` holds every binding that the file declares, so
+/// a use that matches none of them is an ambient (undeclared) name.
+// No `Default`: its `top_level` would be the empty context, which every ident
+// that the resolver did not mark also has.
+#[derive(Debug)]
+pub struct ModuleBindings {
+    names: HashSet<String>,
+    top_level: SyntaxContext,
+    declared: HashSet<Id>,
+}
+
+impl ModuleBindings {
+    /// `true` when `name` is a top-level declaration name of the module.
+    pub fn contains(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    /// `true` when `id` is a binding of the module scope: a top-level
+    /// declaration or import, also a `var` hoisted out of a top-level block, an
+    /// `enum`, a `namespace` or an `import x = require()`.
+    pub fn is_top_level(&self, id: &Id) -> bool {
+        self.top_level == id.1
+    }
+
+    /// `true` when `id` is declared in the file below the module scope: in a
+    /// function or a block. Seen from a unit that does not declare it, such a
+    /// binding belongs to an enclosing function or block (a capture).
+    pub fn is_enclosed(&self, id: &Id) -> bool {
+        !self.is_top_level(id) && self.declared.contains(id)
+    }
+}
 
 /// Collect the names introduced by **top-level** declarations of `module`.
 ///
@@ -37,16 +76,95 @@ use crate::detect::mutation::collect_pat_bindings;
 /// **Not** collected: export specifiers / re-exports (`export { foo }`,
 /// `export { foo as bar }`, `export * from "x"`) introduce no local declaration;
 /// anonymous default exports have no name to bind; TS-only forms
-/// (`interface`/`type`) have no runtime binding. `enum`/`namespace` DO bind at
-/// runtime but mutating module-shared enum/namespace state is an accepted miss
-/// for this pass (revisit if dogfooding surfaces it). Likewise, only **direct**
-/// module-body declaration items are scanned: a `var` hoisted out of a top-level
-/// `if`/`for` block (`if (c) { var shared = 0; }`) is an accepted miss.
+/// (`interface`/`type`) have no runtime binding. `enum`, `namespace`,
+/// `import x = require()` and a `var` hoisted out of a top-level `if`/`for` block
+/// are not in the name list; the mutation walker finds them by their binding
+/// identity instead ([`ModuleBindings::is_top_level`], #78).
 ///
 /// A mutated module `const`'s contents (`sharedMap.set(...)`, `arr.push(...)`)
 /// already registers as a write on the base ident, so collecting the `const`
 /// name is enough — no `const`-vs-`let` special-casing is needed.
-pub fn module_bindings(module: &Module) -> HashSet<String> {
+pub fn module_bindings(module: &Module, scope: ModuleScope) -> ModuleBindings {
+    ModuleBindings {
+        names: top_level_names(module),
+        top_level: scope.0,
+        declared: declared_bindings(module),
+    }
+}
+
+/// Every binding that the file declares, at any depth, as `(sym, ctxt)`.
+fn declared_bindings(module: &Module) -> HashSet<Id> {
+    struct Decls(HashSet<Id>);
+    impl Decls {
+        fn add(&mut self, id: &Ident) {
+            self.0.insert(id.to_id());
+        }
+    }
+    impl Visit for Decls {
+        fn visit_binding_ident(&mut self, n: &swc_ecma_ast::BindingIdent) {
+            self.add(&n.id);
+        }
+        // `x = 1` has a BindingIdent target, but it declares nothing.
+        fn visit_assign_target(&mut self, n: &AssignTarget) {
+            if !matches!(n, AssignTarget::Simple(SimpleAssignTarget::Ident(_))) {
+                n.visit_children_with(self);
+            }
+        }
+        fn visit_object_pat_prop(&mut self, n: &swc_ecma_ast::ObjectPatProp) {
+            if let swc_ecma_ast::ObjectPatProp::Assign(a) = n {
+                self.add(&a.key.id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_fn_decl(&mut self, n: &swc_ecma_ast::FnDecl) {
+            self.add(&n.ident);
+            n.visit_children_with(self);
+        }
+        fn visit_class_decl(&mut self, n: &swc_ecma_ast::ClassDecl) {
+            self.add(&n.ident);
+            n.visit_children_with(self);
+        }
+        fn visit_fn_expr(&mut self, n: &swc_ecma_ast::FnExpr) {
+            if let Some(id) = &n.ident {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_class_expr(&mut self, n: &swc_ecma_ast::ClassExpr) {
+            if let Some(id) = &n.ident {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+        fn visit_import_named_specifier(&mut self, n: &swc_ecma_ast::ImportNamedSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_import_default_specifier(&mut self, n: &swc_ecma_ast::ImportDefaultSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_import_star_as_specifier(&mut self, n: &swc_ecma_ast::ImportStarAsSpecifier) {
+            self.add(&n.local);
+        }
+        fn visit_ts_import_equals_decl(&mut self, n: &swc_ecma_ast::TsImportEqualsDecl) {
+            self.add(&n.id);
+        }
+        fn visit_ts_enum_decl(&mut self, n: &swc_ecma_ast::TsEnumDecl) {
+            self.add(&n.id);
+            n.visit_children_with(self);
+        }
+        fn visit_ts_module_decl(&mut self, n: &swc_ecma_ast::TsModuleDecl) {
+            if let swc_ecma_ast::TsModuleName::Ident(id) = &n.id {
+                self.add(id);
+            }
+            n.visit_children_with(self);
+        }
+    }
+    let mut decls = Decls(HashSet::new());
+    module.visit_with(&mut decls);
+    decls.0
+}
+
+fn top_level_names(module: &Module) -> HashSet<String> {
     let mut out = HashSet::new();
     for item in &module.body {
         // Bare top-level declarations, `export`ed ones, and NAMED default
@@ -454,8 +572,9 @@ export function exportedFn() {}\n\
 export class ExportedClass {}\n\
 export default function namedDefault() {}\n\
 function withLocals() { const innerLocal = 1; let p = 2; return innerLocal + p; }\n";
-        let (module, _cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
-        let mb = module_bindings(&module);
+        let (module, _cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
+        let mb = module_bindings(&module, scope);
         // Top-level declarations are collected — bare, exported, and named default.
         // Note `withLocals` itself IS a top-level function, so its NAME is collected;
         // only the bindings *inside* its body are not (asserted below).
@@ -495,14 +614,14 @@ function withLocals() { const innerLocal = 1; let p = 2; return innerLocal + p; 
 
         // A module allows only one `export default`, so the named-default CLASS branch
         // needs its own parse (the fixture above exercised the default FUNCTION branch):
-        let (m2, _cm2) = functions::parse_module(
+        let (m2, _cm2, scope2) = functions::parse_module_scoped(
             "export default class NamedDefaultClass {}",
             "t2.ts",
             Lang::Ts,
         )
         .expect("parse");
         assert!(
-            module_bindings(&m2).contains("NamedDefaultClass"),
+            module_bindings(&m2, scope2).contains("NamedDefaultClass"),
             "named `export default class` should be collected"
         );
     }

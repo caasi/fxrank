@@ -9,18 +9,22 @@
 //! shares, a captured outer binding, a real `this` field write on a method, or a
 //! global).
 //!
-//! The walker seeds two binding sets — `params` (from the signature) and
-//! `locals` (every `const`/`let`/`var` declarator seen while descending) — then
-//! classifies each write by its **base ident**:
+//! Each binding has an identity `(sym, ctxt)` from swc's resolver pass (#78, see
+//! `functions::resolve_bindings`), so two same-name bindings in different scopes
+//! differ. The walker seeds `params` from the signature. Then it walks the body
+//! twice: the first walk collects `locals` (every binding that the body declares,
+//! also hoisted `var` and function declarations), and the second walk classifies
+//! each write by the identity of its **base ident**:
 //!
 //! | base `b`                                   | kind             | class | contained | hidden |
 //! |--------------------------------------------|------------------|-------|-----------|--------|
 //! | `this` in a constructor                    | `local.mutation` | 1     | **yes**   | no     |
 //! | `this` in a normal method                  | `this.mutation`  | 3     | no        | no     |
-//! | `b` ∈ body-declared locals                 | `local.mutation` | 1     | **yes**   | no     |
 //! | `b` ∈ params                               | `param.mutation` | 3     | no        | no     |
+//! | `b` ∈ body-declared locals                 | `local.mutation` | 1     | **yes**   | no     |
+//! | `b` declared by an enclosing function/block | `hidden.mutation`| 3  | no        | **yes**|
 //! | `globalThis`/`window`/imported/module binding | `global.mutation`| 6  | no     | no     |
-//! | otherwise (captured enclosing-function local) | `hidden.mutation`| 3 | no    | **yes**|
+//! | otherwise (an ambient, undeclared name)    | `hidden.mutation`| 3     | no        | **yes**|
 //!
 //! Note: `globalThis`, `window`, imported bindings, and **module top-level
 //! bindings** are recognised as `global.mutation`; other host globals
@@ -32,11 +36,9 @@
 //! whose base is a **module top-level binding** (`module_bindings`) is escalated
 //! to `global.mutation` (class 6) — the "module var used for cross-component
 //! communication" anti-pattern — while a genuinely captured enclosing-function
-//! local stays `hidden.mutation` (class 3). The distinction is syntactic/
-//! best-effort (the flat-scope approximation): a local/param that shadows a
-//! module binding still wins as local/param **when declared before the write**
-//! (the walker collects `locals` in traversal order — see the `locals` field
-//! doc), since those are checked first.
+//! local stays `hidden.mutation` (class 3). The binding identity decides: a
+//! local, a param or an enclosing binding that has the name of a module binding
+//! is not the module binding.
 //!
 //! Write sites we recognise: `=` and compound assignments (`AssignExpr`),
 //! `++`/`--` (`UpdateExpr`), the `delete` unary operator (`UnaryExpr`), and
@@ -48,13 +50,14 @@ use fxrank_core::effect::{Effect, EffectKind, Tier};
 use fxrank_core::score::weight_for_class;
 use std::collections::HashSet;
 use swc_ecma_ast::{
-    AssignExpr, AssignOp, AssignTarget, BindingIdent, Callee, Expr, MemberExpr, MemberProp,
-    ObjectPatProp, Pat, SimpleAssignTarget, UnaryExpr, UnaryOp, UpdateExpr, VarDeclarator,
+    AssignExpr, AssignOp, AssignTarget, BindingIdent, Callee, Expr, Id, Ident, MemberExpr,
+    MemberProp, ObjectPatProp, Pat, SimpleAssignTarget, UnaryExpr, UnaryOp, UpdateExpr,
+    VarDeclarator,
 };
 use swc_ecma_visit::{Visit, VisitWith};
 
 use crate::functions::{FnBodyOwned, FnSig};
-use crate::imports::{ImportTable, ImportTarget};
+use crate::imports::{ImportTable, ImportTarget, ModuleBindings};
 use crate::source::SpanLines;
 
 /// Detect mutation effects in `body`, classifying each write by escape analysis.
@@ -67,7 +70,7 @@ pub fn detect(
     is_constructor: bool,
     lines: &SpanLines,
     imports: &ImportTable,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
 ) -> Vec<(Effect, bool)> {
     detect_with_refs(
         body,
@@ -93,26 +96,31 @@ pub fn detect_with_refs(
     is_constructor: bool,
     lines: &SpanLines,
     imports: &ImportTable,
-    module_bindings: &HashSet<String>,
+    module_bindings: &ModuleBindings,
     extra_refs: &HashSet<String>,
 ) -> Vec<(Effect, bool)> {
     let mut walker = MutationWalker::seed(sig, is_constructor, lines, imports, module_bindings);
+    // Two walks with one visitor, so the declarations are collected in exactly
+    // the scope that the classifying walk enters (#78). JS hoists `var` and
+    // function declarations, and a use before a `let` refers to it (TDZ), so all
+    // declarations must be known before the first write is classified.
+    walker.collecting = true;
+    body.walk_with(&mut walker);
+    walker.collecting = false;
     walker.ref_bindings.extend(extra_refs.iter().cloned());
     body.walk_with(&mut walker);
     walker.effects
 }
 
 struct MutationWalker<'a> {
-    /// Idents bound by the signature's parameter patterns.
-    params: HashSet<String>,
-    /// Idents introduced by `const`/`let`/`var` in the body (populated while
-    /// walking; a flat function-scoped set, the Milestone-A approximation).
-    ///
-    /// Ordering note: a write to a `var`-declared binding that appears BEFORE
-    /// its declarator in source order is classified as `hidden.mutation` rather
-    /// than `local.mutation` (TDZ makes this a runtime error for `let`/`const`,
-    /// so practical impact is limited to `var` hoisting).
-    locals: HashSet<String>,
+    /// Bindings of the signature's parameter patterns, as `(sym, ctxt)` (#78).
+    params: HashSet<Id>,
+    /// Every binding that the body declares, as `(sym, ctxt)`, filled by the
+    /// collecting walk (see [`MutationWalker::declare`]). The context is scope-qualified (see
+    /// `functions::resolve_bindings`), so a block binding does not match a
+    /// same-name use after its block, and a use before a hoisted `var` or
+    /// function declaration still matches it.
+    locals: HashSet<Id>,
     /// Idents bound to `useRef(...)` calls (`const r = useRef(0)` → `r`).
     /// Writes to `r.current` are `HiddenMutation` class 3 (ref-cell semantic),
     /// not the `LocalMutation` class 1 that `locals` would produce.
@@ -124,8 +132,10 @@ struct MutationWalker<'a> {
     /// Names introduced by the module's top-level declarations. A captured
     /// write whose base is one of these is module-shared state, escalated to
     /// `global.mutation` (class 6) rather than the `hidden.mutation` catch-all.
-    module_bindings: &'a HashSet<String>,
+    module_bindings: &'a ModuleBindings,
     effects: Vec<(Effect, bool)>,
+    /// True in the first walk: collect `locals`, record no write.
+    collecting: bool,
 }
 
 impl<'a> MutationWalker<'a> {
@@ -134,21 +144,41 @@ impl<'a> MutationWalker<'a> {
         is_constructor: bool,
         lines: &'a SpanLines,
         imports: &'a ImportTable,
-        module_bindings: &'a HashSet<String>,
+        module_bindings: &'a ModuleBindings,
     ) -> Self {
         let mut params = HashSet::new();
         for pat in &sig.params {
-            collect_pat_bindings(pat, &mut params);
+            for_each_pat_ident(pat, &mut |id| {
+                params.insert(id.to_id());
+            });
         }
         MutationWalker {
             params,
-            locals: HashSet::new(),
+            locals: sig.self_binding.iter().cloned().collect(),
             ref_bindings: HashSet::new(),
             is_constructor,
             lines,
             imports,
             module_bindings,
             effects: Vec::new(),
+            collecting: false,
+        }
+    }
+
+    /// In the collecting walk, add a declared binding to `locals`.
+    fn declare(&mut self, id: &Ident) {
+        if self.collecting {
+            self.locals.insert(id.to_id());
+        }
+    }
+
+    /// Like [`Self::declare`], for a class, `enum` or `namespace` name. The name
+    /// of a top-level one is a module binding, so the `<module>` unit keeps its
+    /// writes `global.mutation` (spec 033 D3). Only `<module>` walks top-level
+    /// declarations.
+    fn declare_type_like(&mut self, id: &Ident) {
+        if !self.module_bindings.is_top_level(&id.to_id()) {
+            self.declare(id);
         }
     }
 
@@ -170,7 +200,10 @@ impl<'a> MutationWalker<'a> {
         verb: &str,
         is_direct_init: bool,
     ) {
-        let Some(base) = base_ident(place) else {
+        if self.collecting {
+            return;
+        }
+        let Some(base) = write_base(place) else {
             return;
         };
         // A ref binding (`const r = useRef(...)`) only qualifies as a ref-cell
@@ -185,9 +218,14 @@ impl<'a> MutationWalker<'a> {
         // wins over inherited ref binding. A genuine useRef binding is always a
         // `const/let r = useRef()` declarator (a local), never a param, so this
         // guard does not affect the component's own-body path.
-        let is_ref_cell = self.ref_bindings.contains(&base)
-            && !self.params.contains(&base)
-            && has_current_in_chain(place);
+        let is_ref_cell = match &base {
+            Base::Binding(id) => {
+                self.ref_bindings.contains(id.0.as_ref())
+                    && !self.params.contains(id)
+                    && has_current_in_chain(place)
+            }
+            Base::This => false,
+        };
         let c = if is_ref_cell {
             // Ref-cell write: hidden mutation class 3, not contained.
             Classification::new(
@@ -232,41 +270,65 @@ impl<'a> MutationWalker<'a> {
     /// bare reassignment of the binding itself (e.g. `r = makeRef()`) and should
     /// fall through to normal classification here — `r` is in `locals`, so it
     /// becomes `local.mutation` class 1.
-    fn classify(&self, base: &str, place: &Expr, is_direct_init: bool) -> Classification {
+    fn classify(&self, base: &Base, place: &Expr, is_direct_init: bool) -> Classification {
         use EffectKind::*;
-        if base == "this" {
-            if self.is_constructor && is_direct_init && direct_this_field(place) {
-                // A DIRECT plain-`=` field-init `this.<ident> = …` — honest, bounded
-                // local init. Compound assigns, updates, delete, and method receivers
-                // are NOT direct inits and escape to this.mutation.
-                Classification::new(LocalMutation, 1, true, false, Tier::Heuristic, "ctor this")
-            } else {
-                // Normal method, OR a constructor write that is NOT a direct field-init
-                // (compound `+=`, update `++`, delete, method receiver `this.xs.push`,
-                // subscript `this[i]`, deeper chain `this.a.b`) — escapes, not contained.
-                Classification::new(ThisMutation, 3, false, false, Tier::Heuristic, "this field")
-            }
-        } else if self.locals.contains(base) {
-            Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
-        } else if self.params.contains(base) {
+        let id = match base {
+            Base::Binding(id) => id,
+            Base::This => return self.classify_this(place, is_direct_init),
+        };
+        let name = id.0.as_ref();
+        // A param first: `function f(o) { var o = o || {}; }` declares one binding
+        // in JS (the `var` names the param again), and the caller shares it.
+        if self.params.contains(id) {
             Classification::new(ParamMutation, 3, false, false, Tier::Heuristic, "param")
-        } else if base == "globalThis"
-            || base == "window"
-            || self.imports.resolve(base).is_some()
-            || self.module_bindings.contains(base)
+        } else if self.locals.contains(id) {
+            Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
+        } else if self.module_bindings.is_enclosed(id) {
+            // A binding of an enclosing function or block, written from a nested
+            // unit (#78). Its name can match a module binding or an import; the
+            // binding identity says it is the enclosing one, so it is captured.
+            captured()
+        } else if name == "globalThis"
+            || name == "window"
+            || self.imports.resolve(name).is_some()
+            || self.module_bindings.contains(name)
+            || self.module_bindings.is_top_level(id)
         {
             // A host global (`globalThis`/`window`), an imported binding, or a
             // write to a MODULE top-level binding — module-shared state used for
             // cross-component communication (issue #29). Checked AFTER
             // locals/params, so a function-scoped binding that shadows a module
-            // name still wins (the flat-scope syntactic approximation).
+            // name still wins. The binding identity also catches the module
+            // bindings that the name list misses (#78): `enum`, `namespace`,
+            // `import x = require()`, and a `var` hoisted out of a top-level block.
             Classification::new(GlobalMutation, 6, false, false, Tier::Heuristic, "global")
         } else {
-            // Captured enclosing-function local — hidden from the signature, but
-            // NOT module-shared (not in `module_bindings`), so it stays class 3.
-            Classification::new(HiddenMutation, 3, false, true, Tier::Heuristic, "captured")
-                .with_subreason("captured-binding")
+            // No binding in the file: an ambient name (`document`, `process`, an
+            // undeclared global). Hidden from the signature, not module-shared.
+            captured()
         }
+    }
+
+    /// The `this` rows of the escape-classification table.
+    fn classify_this(&self, place: &Expr, is_direct_init: bool) -> Classification {
+        use EffectKind::*;
+        if self.is_constructor && is_direct_init && direct_this_field(place) {
+            // A DIRECT plain-`=` field-init `this.<ident> = …` — honest, bounded
+            // local init. Compound assigns, updates, delete, and method receivers
+            // are NOT direct inits and escape to this.mutation.
+            Classification::new(LocalMutation, 1, true, false, Tier::Heuristic, "ctor this")
+        } else {
+            // Normal method, OR a constructor write that is NOT a direct field-init
+            // (compound `+=`, update `++`, delete, method receiver `this.xs.push`,
+            // subscript `this[i]`, deeper chain `this.a.b`) — escapes, not contained.
+            Classification::new(ThisMutation, 3, false, false, Tier::Heuristic, "this field")
+        }
+    }
+
+    /// `true` when `id` is a binding of this unit (a local or a param).
+    fn is_own(&self, id: &Ident) -> bool {
+        let id = id.to_id();
+        self.locals.contains(&id) || self.params.contains(&id)
     }
 
     /// #50: `true` when `expr` is a bare identifier (modulo paren / TS wrappers)
@@ -282,8 +344,7 @@ impl<'a> MutationWalker<'a> {
         matches!(
             strip_place_wrappers(expr),
             Expr::Ident(id)
-                if !self.locals.contains(id.sym.as_ref())
-                    && !self.params.contains(id.sym.as_ref())
+                if self.module_bindings.is_top_level(&id.to_id())
                     && matches!(self.imports.import_target(&id.sym), Some(ImportTarget::Namespace))
         )
     }
@@ -302,8 +363,8 @@ impl<'a> MutationWalker<'a> {
             // bare `sessionStorage` — shadow-aware.
             Expr::Ident(id) => {
                 is_web_storage_name(&id.sym)
-                    && !self.locals.contains(id.sym.as_ref())
-                    && !self.params.contains(id.sym.as_ref())
+                    && !self.is_own(id)
+                    && !self.module_bindings.is_enclosed(&id.to_id())
             }
             // `window.sessionStorage` / `globalThis.indexedDB` — the alias is not
             // shadow-checked, matching the read-side canonicalization.
@@ -321,6 +382,19 @@ impl<'a> MutationWalker<'a> {
             _ => false,
         }
     }
+}
+
+/// The captured-binding row of the escape-classification table.
+fn captured() -> Classification {
+    Classification::new(
+        EffectKind::HiddenMutation,
+        3,
+        false,
+        true,
+        Tier::Heuristic,
+        "captured",
+    )
+    .with_subreason("captured-binding")
 }
 
 /// The ambient web-storage global names the call detector owns (see `detect/calls.rs`).
@@ -369,14 +443,44 @@ impl Classification {
 
 impl Visit for MutationWalker<'_> {
     fn visit_var_declarator(&mut self, node: &VarDeclarator) {
-        // Every `const`/`let`/`var` binding in the body is a function-scope local.
-        collect_pat_bindings(&node.name, &mut self.locals);
-        // Additionally, if the init is a `useRef(...)` call, record the bound
-        // ident(s) as ref bindings so `.current` writes are classified correctly.
-        if let Some(init) = &node.init
+        if self.collecting {
+            for_each_pat_ident(&node.name, &mut |id| self.declare(id));
+        } else if let Some(init) = &node.init
             && is_use_ref_call(init)
         {
+            // Record the bound ident(s) of a `useRef(...)` call as ref bindings,
+            // so `.current` writes are classified correctly. This stays in walk
+            // order: a `.current` write before the `useRef` is not a ref cell.
             collect_pat_bindings(&node.name, &mut self.ref_bindings);
+        }
+        node.visit_children_with(self);
+    }
+
+    fn visit_catch_clause(&mut self, node: &swc_ecma_ast::CatchClause) {
+        if let Some(param) = &node.param {
+            for_each_pat_ident(param, &mut |id| self.declare(id));
+        }
+        node.visit_children_with(self);
+    }
+
+    fn visit_fn_decl(&mut self, node: &swc_ecma_ast::FnDecl) {
+        self.declare(&node.ident);
+        node.visit_children_with(self);
+    }
+
+    fn visit_class_decl(&mut self, node: &swc_ecma_ast::ClassDecl) {
+        self.declare_type_like(&node.ident);
+        node.visit_children_with(self);
+    }
+
+    fn visit_ts_enum_decl(&mut self, node: &swc_ecma_ast::TsEnumDecl) {
+        self.declare_type_like(&node.id);
+        node.visit_children_with(self);
+    }
+
+    fn visit_ts_module_decl(&mut self, node: &swc_ecma_ast::TsModuleDecl) {
+        if let swc_ecma_ast::TsModuleName::Ident(id) = &node.id {
+            self.declare_type_like(id);
         }
         node.visit_children_with(self);
     }
@@ -384,9 +488,12 @@ impl Visit for MutationWalker<'_> {
     fn visit_assign_expr(&mut self, node: &AssignExpr) {
         // Both plain `=` and compound (`+=`, `-=`, …) ops are writes.
         // Only plain `=` qualifies as a direct field-init for the ctor discount.
-        let (line, col) = self.lines.line_col(node.span);
         let is_direct_init = node.op == AssignOp::Assign;
-        if let Some(base) = assign_target_base(&node.left) {
+        // The collecting walk skips the clone of the target.
+        if !self.collecting
+            && let Some(base) = assign_target_base(&node.left)
+        {
+            let (line, col) = self.lines.line_col(node.span);
             self.record_write(&base, line, col, "write to", is_direct_init);
         }
         node.visit_children_with(self);
@@ -412,7 +519,8 @@ impl Visit for MutationWalker<'_> {
     fn visit_call_expr(&mut self, node: &swc_ecma_ast::CallExpr) {
         // A mutating method call (`xs.push(…)`) writes to the receiver's base
         // — never a direct field-init.
-        if let Callee::Expr(callee) = &node.callee
+        if !self.collecting
+            && let Callee::Expr(callee) = &node.callee
             && let Expr::Member(MemberExpr { obj, prop, .. }) = callee.as_ref()
             && let MemberProp::Ident(method) = prop
             && is_mutating_method(&method.sym)
@@ -437,6 +545,9 @@ impl Visit for MutationWalker<'_> {
         node.visit_children_with(self);
     }
 
+    // A nested function, arrow or constructor is its own unit. A class body
+    // (field initializers, static blocks) and a namespace body are walked with
+    // this unit, so their declarations are locals of this unit.
     fn visit_arrow_expr(&mut self, _n: &swc_ecma_ast::ArrowExpr) {}
     fn visit_function(&mut self, _n: &swc_ecma_ast::Function) {}
     fn visit_constructor(&mut self, _n: &swc_ecma_ast::Constructor) {}
@@ -462,6 +573,28 @@ fn assign_target_base(target: &AssignTarget) -> Option<Expr> {
         AssignTarget::Simple(SimpleAssignTarget::TsNonNull(e)) => Some((*e.expr).clone()),
         AssignTarget::Simple(SimpleAssignTarget::TsSatisfies(e)) => Some((*e.expr).clone()),
         AssignTarget::Simple(SimpleAssignTarget::TsTypeAssertion(e)) => Some((*e.expr).clone()),
+        _ => None,
+    }
+}
+
+/// The base of a write: `this`, or a binding as `(sym, ctxt)`.
+enum Base {
+    This,
+    Binding(Id),
+}
+
+/// The base of a place expression, with the binding identity of an ident base.
+/// Sees through the same wrappers as [`base_ident`].
+fn write_base(expr: &Expr) -> Option<Base> {
+    match expr {
+        Expr::Ident(id) => Some(Base::Binding(id.to_id())),
+        Expr::This(_) => Some(Base::This),
+        Expr::Member(m) => write_base(&m.obj),
+        Expr::Paren(p) => write_base(&p.expr),
+        Expr::TsAs(e) => write_base(&e.expr),
+        Expr::TsNonNull(e) => write_base(&e.expr),
+        Expr::TsTypeAssertion(e) => write_base(&e.expr),
+        Expr::TsSatisfies(e) => write_base(&e.expr),
         _ => None,
     }
 }
@@ -556,28 +689,32 @@ fn strip_place_wrappers(expr: &Expr) -> &Expr {
 /// (`...rest`). Best-effort for nested destructuring (the same spirit as the
 /// Rust `collect_pat_bindings`).
 pub(crate) fn collect_pat_bindings(pat: &Pat, out: &mut HashSet<String>) {
+    for_each_pat_ident(pat, &mut |id| {
+        out.insert(id.sym.to_string());
+    });
+}
+
+/// Call `f` with every binding ident that a pattern introduces (the walk of
+/// [`collect_pat_bindings`], keeping the ident so its context is available).
+pub(crate) fn for_each_pat_ident(pat: &Pat, f: &mut impl FnMut(&Ident)) {
     match pat {
-        Pat::Ident(b) => {
-            out.insert(b.id.sym.to_string());
-        }
+        Pat::Ident(b) => f(&b.id),
         Pat::Array(a) => {
             for elem in a.elems.iter().flatten() {
-                collect_pat_bindings(elem, out);
+                for_each_pat_ident(elem, f);
             }
         }
         Pat::Object(o) => {
             for prop in &o.props {
                 match prop {
-                    ObjectPatProp::KeyValue(kv) => collect_pat_bindings(&kv.value, out),
-                    ObjectPatProp::Assign(a) => {
-                        out.insert(a.key.id.sym.to_string());
-                    }
-                    ObjectPatProp::Rest(r) => collect_pat_bindings(&r.arg, out),
+                    ObjectPatProp::KeyValue(kv) => for_each_pat_ident(&kv.value, f),
+                    ObjectPatProp::Assign(a) => f(&a.key.id),
+                    ObjectPatProp::Rest(r) => for_each_pat_ident(&r.arg, f),
                 }
             }
         }
-        Pat::Assign(a) => collect_pat_bindings(&a.left, out),
-        Pat::Rest(r) => collect_pat_bindings(&r.arg, out),
+        Pat::Assign(a) => for_each_pat_ident(&a.left, f),
+        Pat::Rest(r) => for_each_pat_ident(&r.arg, f),
         _ => {}
     }
 }
@@ -659,10 +796,11 @@ mod tests {
     /// Parse `src` as JS/TS, find the function named `fn_name`, run the mutation
     /// detector, and return the `(Effect, contained)` pairs.
     fn detect_in_fn(src: &str, fn_name: &str) -> Vec<(Effect, bool)> {
-        let (module, cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = crate::imports::module_bindings(&module);
+        let module_bindings = crate::imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.ts", &lines);
         let unit = units
             .iter()
@@ -770,10 +908,11 @@ mod tests {
         sym_prefix: &str,
         extra_refs: HashSet<String>,
     ) -> Vec<(Effect, bool)> {
-        let (module, cm) = functions::parse_module(src, "t.ts", Lang::Ts).expect("parse");
+        let (module, cm, scope) =
+            functions::parse_module_scoped(src, "t.ts", Lang::Ts).expect("parse");
         let lines = SpanLines::new(cm);
         let imports = ImportTable::from_module(&module);
-        let module_bindings = crate::imports::module_bindings(&module);
+        let module_bindings = crate::imports::module_bindings(&module, scope);
         let units = functions::collect(&module, "t.ts", &lines);
         let unit = units
             .iter()
@@ -1207,8 +1346,8 @@ mod tests {
     #[test]
     fn function_local_shadowing_module_binding_is_local() {
         // A module `let shared` AND a function that declares its OWN `let shared`
-        // then writes it -> local.mutation (class 1). The shadow wins because
-        // locals are checked before the global arm (the flat-scope approximation).
+        // then writes it -> local.mutation (class 1): the write names the function's own
+        // binding, which has a different identity from the module binding (#78).
         let effects = detect_in_fn(
             "let shared = {}; function f(){ let shared = {}; shared.x = 1; }",
             "f",

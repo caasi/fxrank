@@ -44,12 +44,15 @@ use crate::source::SpanLines;
 /// `Vec<Pat>` is taken as-is. `return_type` is the optional TS return annotation
 /// (used by coverage and mutation-seeding tasks). Setters expose their single
 /// parameter through `params` too.
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct FnSig {
     /// Parameter patterns (normalized across function forms).
     pub params: Vec<Pat>,
     /// The TypeScript return-type annotation, if present.
     pub return_type: Option<TsTypeAnn>,
+    /// The name of a named function expression (`function self() {}`). JS binds
+    /// it inside the function's own scope, so the body can write it (#78).
+    pub self_binding: Option<swc_ecma_ast::Id>,
 }
 
 /// The owned body of a function unit.
@@ -127,6 +130,29 @@ pub fn parse_module(
     ),
     swc_ecma_parser::error::Error,
 > {
+    parse_module_scoped(src, path, lang).map(|(module, cm, _)| (module, cm))
+}
+
+/// The scope of the module itself, as the resolver pass names it: the
+/// `SyntaxContext` of every module-scope binding (#78). Only
+/// [`parse_module_scoped`] makes one, from the parse of the same module.
+#[derive(Clone, Copy, Debug)]
+pub struct ModuleScope(pub(crate) SyntaxContext);
+
+/// [`parse_module`], plus the [`ModuleScope`] that `imports::module_bindings` needs.
+#[allow(clippy::type_complexity)]
+pub fn parse_module_scoped(
+    src: &str,
+    path: &str,
+    lang: crate::source::Lang,
+) -> Result<
+    (
+        swc_ecma_ast::Module,
+        swc_common::sync::Lrc<swc_common::SourceMap>,
+        ModuleScope,
+    ),
+    swc_ecma_parser::error::Error,
+> {
     use swc_common::{FileName, SourceMap, sync::Lrc};
     use swc_ecma_parser::{Parser, StringInput, lexer::Lexer};
 
@@ -139,8 +165,33 @@ pub fn parse_module(
         None,
     );
     let mut parser = Parser::new_from(lexer);
-    let module = parser.parse_module()?;
-    Ok((module, cm))
+    let mut module = parser.parse_module()?;
+    let scope = resolve_bindings(&mut module, lang);
+    Ok((module, cm, scope))
+}
+
+/// Give each binding a scope-qualified identity (#78): swc's own `resolver` pass
+/// writes a `SyntaxContext` into every `Ident`, so `(sym, ctxt)` names one binding.
+/// Two same-name bindings in different scopes get different contexts, and a use
+/// gets the context of the binding it refers to, with JS hoisting and block rules.
+///
+/// The marks live only for this call: detectors compare contexts for equality and
+/// never read the hygiene data, so no `GLOBALS` is needed after parsing. The
+/// returned context is the one the pass gives to module-scope bindings; it is
+/// taken from the pass, not inferred from the declarations, because a module can
+/// bind only through forms such as `export default class` or a `var` in a block.
+fn resolve_bindings(module: &mut swc_ecma_ast::Module, lang: crate::source::Lang) -> ModuleScope {
+    use swc_common::{GLOBALS, Globals, Mark};
+    use swc_ecma_visit::VisitMutWith;
+    GLOBALS.set(&Globals::new(), || {
+        let unresolved = Mark::new();
+        let top_level = Mark::new();
+        let typescript = lang.syntax().typescript();
+        module.visit_mut_with(&mut swc_ecma_transforms_base::resolver(
+            unresolved, top_level, typescript,
+        ));
+        ModuleScope(SyntaxContext::empty().apply_mark(top_level))
+    })
 }
 
 /// Parse `src` as `lang` and collect its function units.
@@ -301,10 +352,7 @@ pub fn module_init_unit(module: &Module, path: &str) -> Option<FnUnit> {
         col: 1,
         is_async: false,
         is_constructor: false,
-        sig: FnSig {
-            params: Vec::new(),
-            return_type: None,
-        },
+        sig: FnSig::default(),
         body: FnBodyOwned::Block(stmts),
     })
 }
@@ -436,6 +484,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -463,6 +512,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            self_binding: node.ident.as_ref().map(Ident::to_id),
         };
         self.push(
             symbol,
@@ -484,6 +534,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: node.params.clone(),
             return_type: return_type_of(&node.return_type),
+            ..FnSig::default()
         };
         let body = match &*node.body {
             BlockStmtOrExpr::BlockStmt(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -583,6 +634,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -601,6 +653,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: Vec::new(),
             return_type: return_type_of(&node.type_ann),
+            ..FnSig::default()
         };
         let body = match &node.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -616,6 +669,7 @@ impl Visit for Collector<'_> {
         let sig = FnSig {
             params: vec![(*node.param).clone()],
             return_type: None,
+            ..FnSig::default()
         };
         let body = match &node.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),
@@ -639,6 +693,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -657,6 +712,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params: params_of_function(f),
             return_type: return_type_of(&f.return_type),
+            ..FnSig::default()
         };
         self.push(
             symbol,
@@ -687,6 +743,7 @@ impl Collector<'_> {
         let sig = FnSig {
             params,
             return_type: None,
+            ..FnSig::default()
         };
         let body = match &c.body {
             Some(block) => FnBodyOwned::Block(block.stmts.clone()),
