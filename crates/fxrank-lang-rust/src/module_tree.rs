@@ -1,5 +1,6 @@
 //! Crate module-tree reconstruction from a flat `SourceFile` batch, by
-//! filesystem-path convention (spec 025-3e §5.1). No AST, no disk, no cargo.
+//! filesystem-path convention (spec 025-3e §5.1). No AST and no cargo. The one disk
+//! access asks whether a `Cargo.toml` exists (`in_crate_src`).
 //!
 //! Maps each in-batch file path to its crate-relative module segments. `#[path]`
 //! attributes and inline-`#[path]` are NOT honored (documented misses → the file
@@ -82,16 +83,35 @@ fn root_dir_of(path: &str) -> Option<String> {
     if parent == "src" {
         // standard <crate>/src/lib.rs | <crate>/src/main.rs
         Some(dir.to_string())
-    } else if name == "main.rs" && dir.contains("/src/bin/") {
+    } else if name == "main.rs" && after_src_bin(dir).is_some() {
         // src/bin/<name>/main.rs → its own binary crate root
         Some(dir.to_string())
-    } else if !path.contains("/src/") && !path.starts_with("src/") {
-        // No `src/` ancestor at all (a directly-scanned bare `lib.rs`/`main.rs`,
+    } else if !in_crate_src(path) {
+        // Not in the `src/` of its crate (a directly-scanned bare `lib.rs`/`main.rs`,
         // or a non-`src` project layout). Treat as a standalone crate root so the
         // partition still adopts. (spec 025-3e §5.1 — a scanned lib.rs/main.rs is a root.)
         Some(dir.to_string())
     } else {
         None // nested inside a `src/` tree but not at `src/` → a module, not a root
+    }
+}
+
+/// True when `path` is under the `src/` directory of its crate: the nearest directory
+/// above it with a `Cargo.toml`. The path text alone is not enough, because a directory
+/// above the crate can also be named `src` (a checkout under `~/src/`). With no
+/// `Cargo.toml` above the path, the path text decides.
+pub fn in_crate_src(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    match p
+        .ancestors()
+        .skip(1)
+        // The empty ancestor of a relative path is the current directory, which the
+        // path does not name.
+        .filter(|d| !d.as_os_str().is_empty())
+        .find(|d| d.join("Cargo.toml").is_file())
+    {
+        Some(krate) => p.starts_with(krate.join("src")),
+        None => path.contains("/src/") || path.starts_with("src/"),
     }
 }
 
@@ -102,12 +122,16 @@ fn is_bin_file(path: &str) -> bool {
     if !path.ends_with(".rs") {
         return false;
     }
-    if let Some(idx) = path.rfind("/src/bin/") {
-        let rest = &path[idx + "/src/bin/".len()..];
-        // direct child only: no further '/'
-        !rest.contains('/')
-    } else {
-        false
+    // direct child only: no further '/'
+    after_src_bin(path).is_some_and(|rest| !rest.contains('/'))
+}
+
+/// The part of `path` after its last `src/bin/` directory, which is at the start of the
+/// path or after a `/`.
+fn after_src_bin(path: &str) -> Option<&str> {
+    match path.rfind("/src/bin/") {
+        Some(idx) => Some(&path[idx + "/src/bin/".len()..]),
+        None => path.strip_prefix("src/bin/"),
     }
 }
 
@@ -136,6 +160,21 @@ fn segments_of(rel: &str) -> Vec<String> {
 mod tests {
     use super::*;
     use fxrank_core::frontend::SourceFile;
+
+    #[test]
+    fn in_crate_src_asks_the_nearest_cargo_toml() {
+        let dir = std::env::temp_dir().join(format!("fxrank-in-crate-src-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("src/proj/src")).unwrap();
+        std::fs::write(dir.join("src/proj/Cargo.toml"), "").unwrap();
+        let path = |rel: &str| dir.join(rel).to_string_lossy().into_owned();
+        // The crate is `src/proj`: its `src/` decides, not the `src` above the crate.
+        assert!(in_crate_src(&path("src/proj/src/a.rs")));
+        assert!(!in_crate_src(&path("src/proj/lib.rs")));
+        std::fs::remove_dir_all(&dir).unwrap();
+        // With no Cargo.toml above the path, the path text decides.
+        assert!(in_crate_src("/no/such/dir/src/a.rs"));
+        assert!(!in_crate_src("/no/such/dir/a.rs"));
+    }
 
     fn sf(path: &str) -> SourceFile {
         SourceFile {
