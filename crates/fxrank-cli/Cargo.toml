@@ -32,6 +32,7 @@ python = ["dep:fxrank-lang-python"]
 shell = ["dep:fxrank-lang-shell"]
 [dev-dependencies]
 assert_cmd = "2"
+insta = "1"
 predicates = "3"
 tempfile = "3"
 [lints]

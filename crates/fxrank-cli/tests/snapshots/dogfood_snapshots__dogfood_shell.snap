@@ -1,0 +1,432 @@
+---
+source: crates/fxrank-cli/tests/dogfood_snapshots.rs
+expression: pretty
+---
+{
+  "diagnostics": [],
+  "hotspots": [
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "set",
+          "kind": "global.mutation",
+          "line": 2,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script>",
+      "inherited": [
+        {
+          "class": 5,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "destructive.fs",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        },
+        {
+          "class": 5,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "destructive.fs",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        },
+        {
+          "class": 7,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "net.fs.db",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        },
+        {
+          "class": 7,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "net.fs.db",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        },
+        {
+          "class": 7,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "net.fs.db",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        },
+        {
+          "class": 6,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+          "kind": "privilege.escalation",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy"
+        }
+      ],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+      "propagated_max_class": 7,
+      "propagated_score": 48.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<script>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "rm",
+          "kind": "net.fs.db",
+          "line": 11,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "cp",
+          "kind": "net.fs.db",
+          "line": 12,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "chmod",
+          "kind": "net.fs.db",
+          "line": 13,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 1,
+          "col": 3,
+          "evidence": "decl:env",
+          "kind": "local.mutation",
+          "line": 10,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:9:1:deploy",
+      "inherited": [],
+      "line": 9,
+      "max_class": 7,
+      "own_score": 42.5,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+      "propagated_max_class": 7,
+      "propagated_score": 42.5,
+      "risk_features": [
+        {
+          "class": 6,
+          "col": 3,
+          "evidence": "sudo/su/doas",
+          "kind": "privilege.escalation",
+          "line": 11,
+          "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 5,
+          "col": 3,
+          "evidence": "rm",
+          "kind": "destructive.fs",
+          "line": 11,
+          "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+          "tier": "heuristic",
+          "weight": 8
+        },
+        {
+          "class": 5,
+          "col": 3,
+          "evidence": "chmod",
+          "kind": "destructive.fs",
+          "line": 13,
+          "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+          "tier": "heuristic",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 13,
+      "root": false,
+      "symbol": "deploy"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "set",
+          "kind": "global.mutation",
+          "line": 2,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:1:1:<script>",
+      "inherited": [
+        {
+          "class": 7,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run",
+          "kind": "dynamic.code",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run"
+        },
+        {
+          "class": 7,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run",
+          "kind": "net.fs.db",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run"
+        },
+        {
+          "class": 6,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run",
+          "kind": "process.control",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:1:1:<script> → crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run"
+        }
+      ],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh",
+      "propagated_max_class": 7,
+      "propagated_score": 34.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<script>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.7,
+      "effects": [
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "curl",
+          "kind": "net.fs.db",
+          "line": 9,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 6,
+          "col": 47,
+          "evidence": "sh",
+          "kind": "process.control",
+          "line": 9,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh:8:1:fetch_and_run",
+      "inherited": [],
+      "line": 8,
+      "max_class": 7,
+      "own_score": 27.5,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh",
+      "propagated_max_class": 7,
+      "propagated_score": 27.5,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "curl|sh",
+          "kind": "dynamic.code",
+          "line": 9,
+          "path": "crates/fxrank-lang-shell/tests/fixtures/pipeline.sh",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "fetch_and_run"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 13,
+          "evidence": "rm",
+          "kind": "net.fs.db",
+          "line": 7,
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:7:3:outer",
+      "inherited": [],
+      "line": 7,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/functions.sh",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "rm",
+          "kind": "destructive.fs",
+          "line": 7,
+          "path": "crates/fxrank-lang-shell/tests/fixtures/functions.sh",
+          "tier": "heuristic",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 3,
+          "evidence": "fn-define:outer",
+          "kind": "global.mutation",
+          "line": 7,
+          "subreason": "fn-define",
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:6:10:deploy",
+      "inherited": [
+        {
+          "class": 2,
+          "from": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:4:1:greet",
+          "kind": "logging",
+          "via": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:6:10:deploy → crates/fxrank-lang-shell/tests/fixtures/functions.sh:4:1:greet"
+        }
+      ],
+      "line": 6,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/functions.sh",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "deploy"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.7,
+      "effects": [
+        {
+          "class": 6,
+          "col": 3,
+          "evidence": "git",
+          "kind": "process.control",
+          "line": 17,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh:16:1:rollback",
+      "inherited": [],
+      "line": 16,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/deploy.sh",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "rollback"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 2,
+          "col": 11,
+          "evidence": "echo",
+          "kind": "logging",
+          "line": 4,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:4:1:greet",
+      "inherited": [],
+      "line": 4,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/functions.sh",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "greet"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-shell/tests/fixtures/functions.sh:1:1:<script>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-shell/tests/fixtures/functions.sh",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<script>"
+    }
+  ],
+  "scope": {
+    "external_reaches": [],
+    "files": 3,
+    "functions": 9,
+    "input": "crates/fxrank-lang-shell/tests/fixtures/",
+    "parsed": 3,
+    "risk_features": [],
+    "skipped_excluded": 0,
+    "skipped_tests": 0
+  },
+  "summary": {
+    "confidence": 0.7,
+    "external_reaches": [],
+    "max_class": 7,
+    "own_score": 42.5,
+    "propagated_max_class": 7,
+    "propagated_score": 48.5,
+    "risk_weight": 21
+  }
+}

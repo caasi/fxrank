@@ -171,9 +171,11 @@ what you feed into it (counting, attribution, tiers, the discounts) are in
      frontend struct (it is **not** an `analyze` argument), which `dispatch_<lang>`
      constructs: `<Lang>Frontend { include_tests }.analyze(&sources)`.
 5. **CI** — add your slim-build line
-   (`cargo build -p fxrank --no-default-features --features <lang>`) and a dogfood-scan
-   line to `.github/workflows/ci.yml`, mirroring the existing per-language entries;
-   otherwise CI never exercises your frontend.
+   (`cargo build -p fxrank --no-default-features --features <lang>`) to
+   `.github/workflows/ci.yml`, mirroring the existing per-language entries. Add a test for
+   your fixture directory to `crates/fxrank-cli/tests/dogfood_snapshots.rs`, so that a change
+   in your ranked output shows in a snapshot diff. Otherwise CI never checks what your
+   frontend outputs.
 6. **Publishing** — the workspace publishes every crate in dependency order; bump `version`
    in both `[workspace.package]` and the internal dep pins per the release notes in
    `CLAUDE.md` (*Releasing to crates.io*).

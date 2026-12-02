@@ -1,0 +1,3078 @@
+---
+source: crates/fxrank-cli/tests/dogfood_snapshots.rs
+expression: pretty
+---
+{
+  "diagnostics": [],
+  "hotspots": [
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "open(…) — file read/write",
+          "kind": "net.fs.db",
+          "line": 4,
+          "tier": "exact",
+          "weight": 21
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "logging.info(…)",
+          "kind": "logging",
+          "line": 5,
+          "tier": "path",
+          "weight": 2
+        },
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 6,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:5:5",
+          "specifier": "logging"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:6:12",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:3:5:io_boundary",
+      "inherited": [],
+      "line": 3,
+      "max_class": 7,
+      "own_score": 32.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 7,
+      "propagated_score": 34.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "io_boundary"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "open(…) — file read/write",
+          "kind": "net.fs.db",
+          "line": 17,
+          "tier": "exact",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 18,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:18:12",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:15:5:io_world",
+      "inherited": [],
+      "line": 15,
+      "max_class": 7,
+      "own_score": 31.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 7,
+      "propagated_score": 32.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "io_world"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 37,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "requests.attr = … (imported `requests`)",
+          "kind": "global.mutation",
+          "line": 37,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:37:5",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:34:5:assign_target_attr_base",
+      "inherited": [],
+      "line": 34,
+      "max_class": 7,
+      "own_score": 27.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 7,
+      "propagated_score": 28.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "assign_target_attr_base"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "subprocess.run(…)",
+          "kind": "process.control",
+          "line": 9,
+          "tier": "path",
+          "weight": 13
+        },
+        {
+          "class": 4,
+          "col": 12,
+          "evidence": "os.getenv(…)",
+          "kind": "env.read",
+          "line": 10,
+          "tier": "path",
+          "weight": 5
+        },
+        {
+          "class": 5,
+          "col": 28,
+          "evidence": "random.random(…)",
+          "kind": "random",
+          "line": 10,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 5,
+          "col": 45,
+          "evidence": "time.time(…)",
+          "kind": "time.read",
+          "line": 10,
+          "tier": "path",
+          "weight": 8
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:12",
+          "specifier": "os"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:28",
+          "specifier": "random"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:9:5",
+          "specifier": "subprocess"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:45",
+          "specifier": "time"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:8:5:env_and_rng",
+      "inherited": [],
+      "line": 8,
+      "max_class": 7,
+      "own_score": 23.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 7,
+      "propagated_score": 27.5,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "subprocess(shell=True) — shell-injection surface",
+          "kind": "dynamic.code",
+          "line": 9,
+          "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "env_and_rng"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 8,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 31,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "xs[…] = …",
+          "kind": "param.mutation",
+          "line": 31,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:31:8",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:27:5:assign_target_subscript_index",
+      "inherited": [],
+      "line": 27,
+      "max_class": 7,
+      "own_score": 22.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 7,
+      "propagated_score": 23.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "assign_target_subscript_index"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 15,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 24,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:24:15",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:21:5:subscript_index",
+      "inherited": [],
+      "line": 21,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "subscript_index"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 13,
+          "evidence": "requests.get(…)",
+          "kind": "net.fs.db",
+          "line": 23,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:23:13",
+          "specifier": "requests"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:22:5:eager_comp",
+      "inherited": [],
+      "line": 22,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "eager_comp"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "os.remove(…)",
+          "kind": "net.fs.db",
+          "line": 20,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:20:5",
+          "specifier": "os"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:17:5:g",
+      "inherited": [],
+      "line": 17,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/import_collision.py",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "g"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 7,
+          "col": 17,
+          "evidence": "open(…) — file read/write",
+          "kind": "net.fs.db",
+          "line": 10,
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:7:5:outer",
+      "inherited": [],
+      "line": 7,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 7,
+          "col": 10,
+          "evidence": "open(…) — file read/write",
+          "kind": "net.fs.db",
+          "line": 19,
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:18:5:in_wrapper",
+      "inherited": [],
+      "line": 18,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "in_wrapper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "session.commit(…)",
+          "kind": "net.fs.db",
+          "line": 16,
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:15:5:db_write",
+      "inherited": [],
+      "line": 15,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "db_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "subprocess.run(…)",
+          "kind": "process.control",
+          "line": 6,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/local_import.py:6:5",
+          "specifier": "subprocess"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/local_import.py:4:5:f",
+      "inherited": [],
+      "line": 4,
+      "max_class": 7,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/local_import.py",
+      "propagated_max_class": 7,
+      "propagated_score": 14.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "subprocess(shell=True) — shell-injection surface",
+          "kind": "dynamic.code",
+          "line": 6,
+          "path": "crates/fxrank-lang-python/tests/fixtures/local_import.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "f"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.81,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "subprocess.run(…)",
+          "kind": "process.control",
+          "line": 11,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:11:5",
+          "specifier": "subprocess"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:10:5:shell",
+      "inherited": [],
+      "line": 10,
+      "max_class": 7,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 14.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "subprocess(shell=True) — shell-injection surface",
+          "kind": "dynamic.code",
+          "line": 11,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "shell"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:20:12",
+          "specifier": "yaml"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:19:5:unsafe_yaml",
+      "inherited": [],
+      "line": 19,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "yaml.load(…) — unsafe YAML deserialization (use safe_load)",
+          "kind": "dynamic.code",
+          "line": 20,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "unsafe_yaml"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:26:5",
+          "specifier": "importlib"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:25:5:dynamic_import",
+      "inherited": [],
+      "line": 25,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "importlib.import_module(…) — dynamic import",
+          "kind": "dynamic.code",
+          "line": 26,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "dynamic_import"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:8:12",
+          "specifier": "pickle"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:7:5:deserialize",
+      "inherited": [],
+      "line": 7,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 12,
+          "evidence": "pickle.loads(…) — unsafe deserialization",
+          "kind": "dynamic.code",
+          "line": 8,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "deserialize"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:40:5:dynamic",
+      "inherited": [],
+      "line": 40,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "eval(…) — dynamic code execution",
+          "kind": "dynamic.code",
+          "line": 42,
+          "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "dynamic"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:13:5:uses_compile",
+      "inherited": [],
+      "line": 13,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "compile(…) — dynamic code compilation",
+          "kind": "dynamic.code",
+          "line": 14,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "uses_compile"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:16:5:uses_dunder_import",
+      "inherited": [],
+      "line": 16,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "__import__(…) — dynamic import",
+          "kind": "dynamic.code",
+          "line": 17,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "uses_dunder_import"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:28:5:monkey_patch",
+      "inherited": [],
+      "line": 28,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "setattr(importlib, …) — monkey-patch on imported name",
+          "kind": "dynamic.code",
+          "line": 29,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "monkey_patch"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:3:5:dyn",
+      "inherited": [],
+      "line": 3,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "eval(…) — dynamic code execution",
+          "kind": "dynamic.code",
+          "line": 4,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "exact",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "exec(…) — dynamic code execution",
+          "kind": "dynamic.code",
+          "line": 5,
+          "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "dyn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "dotenv.load_dotenv(…)",
+          "kind": "env.write",
+          "line": 6,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_positive.py:6:5",
+          "specifier": "dotenv.load_dotenv"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_positive.py:5:5:configure_env",
+      "inherited": [],
+      "line": 5,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_positive.py",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "configure_env"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "CACHE.append(…) (imported `CACHE`)",
+          "kind": "global.mutation",
+          "line": 14,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:14:5",
+          "specifier": "os"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:13:5:f",
+      "inherited": [],
+      "line": 13,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/import_collision.py",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "f"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "config.settings.append(…) (imported `config`)",
+          "kind": "global.mutation",
+          "line": 48,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/mutation.py:48:5",
+          "specifier": "config"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:47:5:mutates_imported_module",
+      "inherited": [],
+      "line": 47,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "mutates_imported_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "global _counter (_counter += …)",
+          "kind": "global.mutation",
+          "line": 14,
+          "tier": "exact",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:12:5:uses_global",
+      "inherited": [],
+      "line": 12,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "uses_global"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "global _counter (_counter = …)",
+          "kind": "global.mutation",
+          "line": 25,
+          "tier": "exact",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:23:5:plain_global_rebind",
+      "inherited": [],
+      "line": 23,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "plain_global_rebind"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "module_level_taggable.alters_data = … (module-level `module_level_taggable`)",
+          "kind": "global.mutation",
+          "line": 76,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 12,
+          "evidence": "input() — interactive stdin read",
+          "kind": "env.read",
+          "line": 13,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:12:5:reads_stdin",
+      "inherited": [],
+      "line": 12,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "reads_stdin"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 12,
+          "evidence": "assert — stripped under -O",
+          "kind": "panic",
+          "line": 47,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:45:5:test_helper",
+      "inherited": [],
+      "line": 45,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_helper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 0,
+          "evidence": "assert — stripped under -O",
+          "kind": "panic",
+          "line": 0,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:7:5:test_something",
+      "inherited": [],
+      "line": 7,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_something"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 12,
+          "evidence": "assert — stripped under -O",
+          "kind": "panic",
+          "line": 2,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:1:5:test_one",
+      "inherited": [],
+      "line": 1,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_one"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 0,
+          "evidence": "assert — stripped under -O",
+          "kind": "panic",
+          "line": 0,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:5:9:test_method",
+      "inherited": [],
+      "line": 5,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_method"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "self.x = … (constructor init, contained)",
+          "kind": "local.mutation",
+          "line": 39,
+          "tier": "heuristic",
+          "weight": 1
+        },
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "self.items.append(…)",
+          "kind": "this.mutation",
+          "line": 40,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:38:9:__init__",
+      "inherited": [],
+      "line": 38,
+      "max_class": 3,
+      "own_score": 3.5,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "__init__"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "nonlocal x (x = …)",
+          "kind": "this.mutation",
+          "line": 31,
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:29:9:plain_nonlocal_rebind",
+      "inherited": [],
+      "line": 29,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "plain_nonlocal_rebind"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "self.value = … (instance state)",
+          "kind": "this.mutation",
+          "line": 34,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:33:9:update",
+      "inherited": [],
+      "line": 33,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "update"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "lst.append(…)",
+          "kind": "param.mutation",
+          "line": 17,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:16:5:mutates_param",
+      "inherited": [],
+      "line": 16,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "mutates_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "self[…] = …",
+          "kind": "this.mutation",
+          "line": 43,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:42:9:store",
+      "inherited": [],
+      "line": 42,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "store"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "outer.append(…)",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 53,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:52:9:inner",
+      "inherited": [],
+      "line": 52,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "inner"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "evidence": "self.n = … (instance state)",
+          "kind": "this.mutation",
+          "line": 10,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:9:9:bump",
+      "inherited": [],
+      "line": 9,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "bump"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 14,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:12:9",
+          "specifier": "typing.cast"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:11:5:body_any",
+      "inherited": [],
+      "line": 11,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 3,
+      "propagated_score": 2.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "explicit Any (signature or body) — type-escape hatch",
+          "kind": "type.escape",
+          "line": 11,
+          "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "body_any"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 35,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:33:14",
+          "specifier": "typing.cast"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:31:5:body_any_in_list",
+      "inherited": [],
+      "line": 31,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 3,
+      "propagated_score": 2.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "explicit Any (signature or body) — type-escape hatch",
+          "kind": "type.escape",
+          "line": 31,
+          "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "body_any_in_list"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 42,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:40:12",
+          "specifier": "typing.cast"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:38:5:body_any_in_fstring",
+      "inherited": [],
+      "line": 38,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 3,
+      "propagated_score": 2.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "explicit Any (signature or body) — type-escape hatch",
+          "kind": "type.escape",
+          "line": 38,
+          "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "body_any_in_fstring"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 49,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:47:11",
+          "specifier": "typing.cast"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:45:5:body_any_in_comprehension",
+      "inherited": [],
+      "line": 45,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 3,
+      "propagated_score": 2.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "explicit Any (signature or body) — type-escape hatch",
+          "kind": "type.escape",
+          "line": 45,
+          "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "body_any_in_comprehension"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:8:5:has_any",
+      "inherited": [],
+      "line": 8,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 3,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "explicit Any (signature or body) — type-escape hatch",
+          "kind": "type.escape",
+          "line": 8,
+          "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "has_any"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_negative.py:6:5",
+          "specifier": "myapp.config.load_dotenv"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_negative.py:5:5:configure_env",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_negative.py",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "configure_env"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:23:12",
+          "specifier": "yaml"
+        }
+      ],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:22:5:safe_yaml",
+      "inherited": [],
+      "line": 22,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "safe_yaml"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 2,
+          "col": 12,
+          "evidence": "sys.argv",
+          "kind": "ambient.read",
+          "line": 29,
+          "tier": "path",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:28:5:cli_args",
+      "inherited": [],
+      "line": 28,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "cli_args"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 13,
+          "evidence": "args.append(…)",
+          "kind": "local.mutation",
+          "line": 14,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "buf.append(…)",
+          "kind": "local.mutation",
+          "line": 17,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 13,
+          "evidence": "r.sort(…)",
+          "kind": "local.mutation",
+          "line": 19,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/match_walrus_comprehension.py:11:5:h",
+      "inherited": [],
+      "line": 11,
+      "max_class": 1,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/match_walrus_comprehension.py",
+      "propagated_max_class": 1,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "h"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 19,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:17:5:untyped",
+      "inherited": [],
+      "line": 17,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "untyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 21,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:19:5:builds_local",
+      "inherited": [],
+      "line": 19,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "builds_local"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "helper.alters_data = …",
+          "kind": "local.mutation",
+          "line": 60,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:57:5:tags_nested_def",
+      "inherited": [],
+      "line": 57,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "tags_nested_def"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "helper_in_if.alters_data = …",
+          "kind": "local.mutation",
+          "line": 68,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:64:5:tags_nested_def_in_branch",
+      "inherited": [],
+      "line": 64,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "tags_nested_def_in_branch"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "self.x = … (constructor init, contained)",
+          "kind": "local.mutation",
+          "line": 7,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:6:9:__init__",
+      "inherited": [],
+      "line": 6,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "__init__"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:10:9:inner",
+      "inherited": [],
+      "line": 10,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "inner"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/attribution.py:15:5:top_default",
+      "inherited": [],
+      "line": 15,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/attribution.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "top_default"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/calls.py:25:5:lazy_gen",
+      "inherited": [],
+      "line": 25,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/calls.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "lazy_gen"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "discount": "contained, Partial-typed boundary",
+          "discounted_to": 0,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 24,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:22:5:partial",
+      "inherited": [],
+      "line": 22,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "partial"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "discount": "contained, Full-typed boundary",
+          "discounted_to": 0,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 5,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:3:5:fully_typed",
+      "inherited": [],
+      "line": 3,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fully_typed"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "discount": "contained, Full-typed boundary",
+          "discounted_to": 0,
+          "evidence": "acc.append(…)",
+          "kind": "local.mutation",
+          "line": 25,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:21:5:typed_local",
+      "inherited": [],
+      "line": 21,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "typed_local"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:37:13:<lambda@L37C13>",
+      "inherited": [],
+      "line": 37,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L37C13>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:11:5:<lambda@L11C5>",
+      "inherited": [],
+      "line": 11,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L11C5>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:12:5:<lambda@L12C5>",
+      "inherited": [],
+      "line": 12,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L12C5>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:13:10:<lambda@L13C10>",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L13C10>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:13:21:<lambda@L13C21>",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L13C21>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:1:5:top",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "top"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:5:9:method",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "method"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/functions.py:8:11:fetcher",
+      "inherited": [],
+      "line": 8,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/functions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fetcher"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:19:11:predicate",
+      "inherited": [],
+      "line": 19,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "predicate"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:23:11:get_items",
+      "inherited": [],
+      "line": 23,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "get_items"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:27:11:genexp_await_in_if_condition",
+      "inherited": [],
+      "line": 27,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "genexp_await_in_if_condition"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:41:11:genexp_await_in_nested_for_iterable",
+      "inherited": [],
+      "line": 41,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "genexp_await_in_nested_for_iterable"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:13:7:<lambda@L13C7>",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L13C7>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:17:8:<lambda@L17C8>",
+      "inherited": [],
+      "line": 17,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L17C8>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:20:9:<lambda@L20C9>",
+      "inherited": [],
+      "line": 20,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L20C9>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:23:21:<lambda@L23C21>",
+      "inherited": [],
+      "line": 23,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L23C21>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:23:5:with_default",
+      "inherited": [],
+      "line": 23,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "with_default"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:28:9:__enter__",
+      "inherited": [],
+      "line": 28,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "__enter__"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:31:9:__exit__",
+      "inherited": [],
+      "line": 31,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "__exit__"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:35:5:uses_with",
+      "inherited": [],
+      "line": 35,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "uses_with"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:36:11:<lambda@L36C11>",
+      "inherited": [],
+      "line": 36,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L36C11>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:41:5:<lambda@L41C5>",
+      "inherited": [],
+      "line": 41,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L41C5>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:6:21:<lambda@L6C21>",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L6C21>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py:9:28:<lambda@L9C28>",
+      "inherited": [],
+      "line": 9,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/lambda_positions.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<lambda@L9C28>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:11:9:test_render",
+      "inherited": [],
+      "line": 11,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_render"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:13:9:helper",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "helper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:18:9:test_case",
+      "inherited": [],
+      "line": 18,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_case"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py:4:5:normal_function",
+      "inherited": [],
+      "line": 4,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mixed_tests.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "normal_function"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:27:5:outer_with_nonlocal",
+      "inherited": [],
+      "line": 27,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "outer_with_nonlocal"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:34:5:plain_local_binding",
+      "inherited": [],
+      "line": 34,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "plain_local_binding"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:50:5:captures_outer_binding",
+      "inherited": [],
+      "line": 50,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "captures_outer_binding"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:58:9:helper",
+      "inherited": [],
+      "line": 58,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "helper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:66:13:helper_in_if",
+      "inherited": [],
+      "line": 66,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "helper_in_if"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/mutation.py:74:5:module_level_taggable",
+      "inherited": [],
+      "line": 74,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/mutation.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "module_level_taggable"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/risk.py:31:5:plain_setattr",
+      "inherited": [],
+      "line": 31,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/risk.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "plain_setattr"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/test_sample.py:10:9:test_case",
+      "inherited": [],
+      "line": 10,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/test_sample.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "test_case"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/coverage.py:28:5:decorated",
+      "inherited": [],
+      "line": 28,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/coverage.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "decorated"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:34:11:listcomp_await_in_if_condition",
+      "inherited": [],
+      "line": 34,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "listcomp_await_in_if_condition"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py:49:11:genexp_await_in_outermost_iterable",
+      "inherited": [],
+      "line": 49,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/genexp_await.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "genexp_await_in_outermost_iterable"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "discount": "contained, Full-typed boundary",
+          "discounted_to": 0,
+          "evidence": "self.x = … (constructor init, contained)",
+          "kind": "local.mutation",
+          "line": 31,
+          "tier": "heuristic",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:30:9:__init__",
+      "inherited": [],
+      "line": 30,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-python/tests/fixtures/dogfood.py",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "__init__"
+    }
+  ],
+  "scope": {
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/mutation.py:48:5",
+        "specifier": "config"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_positive.py:6:5",
+        "specifier": "dotenv.load_dotenv"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:26:5",
+        "specifier": "importlib"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:5:5",
+        "specifier": "logging"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_negative.py:6:5",
+        "specifier": "myapp.config.load_dotenv"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:12",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:14:5",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:20:5",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:8:12",
+        "specifier": "pickle"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:28",
+        "specifier": "random"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:24:15",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:31:8",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:37:5",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:23:13",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:6:12",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:18:12",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:9:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/local_import.py:6:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:11:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:45",
+        "specifier": "time"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:12:9",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:33:14",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:40:12",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:47:11",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:20:12",
+        "specifier": "yaml"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:23:12",
+        "specifier": "yaml"
+      }
+    ],
+    "files": 16,
+    "functions": 99,
+    "input": "crates/fxrank-lang-python/tests/fixtures/",
+    "parsed": 16,
+    "risk_features": [],
+    "skipped_excluded": 0,
+    "skipped_tests": 0
+  },
+  "summary": {
+    "confidence": 0.6,
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/mutation.py:48:5",
+        "specifier": "config"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_positive.py:6:5",
+        "specifier": "dotenv.load_dotenv"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:26:5",
+        "specifier": "importlib"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:5:5",
+        "specifier": "logging"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/load_dotenv_negative.py:6:5",
+        "specifier": "myapp.config.load_dotenv"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:12",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:14:5",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/import_collision.py:20:5",
+        "specifier": "os"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:8:12",
+        "specifier": "pickle"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:28",
+        "specifier": "random"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:24:15",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:31:8",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/attribution.py:37:5",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:23:13",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:6:12",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/dogfood.py:18:12",
+        "specifier": "requests"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:9:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/local_import.py:6:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:11:5",
+        "specifier": "subprocess"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/calls.py:10:45",
+        "specifier": "time"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:12:9",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:33:14",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:40:12",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/coverage.py:47:11",
+        "specifier": "typing.cast"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:20:12",
+        "specifier": "yaml"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-python/tests/fixtures/risk.py:23:12",
+        "specifier": "yaml"
+      }
+    ],
+    "max_class": 7,
+    "own_score": 32.5,
+    "propagated_max_class": 7,
+    "propagated_score": 34.5,
+    "risk_weight": 21
+  }
+}

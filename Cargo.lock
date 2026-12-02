@@ -586,6 +586,7 @@ dependencies = [
  "fxrank-lang-rust",
  "fxrank-lang-shell",
  "fxrank-lang-ts",
+ "insta",
  "predicates",
  "serde_json",
  "tempfile",
