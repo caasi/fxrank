@@ -98,7 +98,7 @@ Comp: hidden.mutation c3 [ref-cell-write] (write to ref cell r.current); hidden.
 == misc2.js
 <module>: global.mutation c6 (write to global F.prototype.x); local.mutation c1 (write to local cache.k)
 F: none
-m1_var_redeclares_param: local.mutation c1 (write to local opts.x)
+m1_var_redeclares_param: param.mutation c3 (write to param opts.x)
 m2_iife_module: none
 <fn@L6C45>: param.mutation c3 (write to param jaws.canvas)
 == misc3.js

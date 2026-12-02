@@ -9,18 +9,22 @@
 //! shares, a captured outer binding, a real `this` field write on a method, or a
 //! global).
 //!
-//! The walker seeds two binding sets — `params` (from the signature) and
-//! `locals` (every `const`/`let`/`var` declarator seen while descending) — then
-//! classifies each write by its **base ident**:
+//! Each binding has an identity `(sym, ctxt)` from swc's resolver pass (#78, see
+//! `functions::resolve_bindings`), so two same-name bindings in different scopes
+//! differ. The walker seeds `params` from the signature. Then it walks the body
+//! twice: the first walk collects `locals` (every binding that the body declares,
+//! also hoisted `var` and function declarations), and the second walk classifies
+//! each write by the identity of its **base ident**:
 //!
 //! | base `b`                                   | kind             | class | contained | hidden |
 //! |--------------------------------------------|------------------|-------|-----------|--------|
 //! | `this` in a constructor                    | `local.mutation` | 1     | **yes**   | no     |
 //! | `this` in a normal method                  | `this.mutation`  | 3     | no        | no     |
-//! | `b` ∈ body-declared locals                 | `local.mutation` | 1     | **yes**   | no     |
 //! | `b` ∈ params                               | `param.mutation` | 3     | no        | no     |
+//! | `b` ∈ body-declared locals                 | `local.mutation` | 1     | **yes**   | no     |
+//! | `b` declared by an enclosing function/block | `hidden.mutation`| 3  | no        | **yes**|
 //! | `globalThis`/`window`/imported/module binding | `global.mutation`| 6  | no     | no     |
-//! | otherwise (captured enclosing-function local) | `hidden.mutation`| 3 | no    | **yes**|
+//! | otherwise (an ambient, undeclared name)    | `hidden.mutation`| 3     | no        | **yes**|
 //!
 //! Note: `globalThis`, `window`, imported bindings, and **module top-level
 //! bindings** are recognised as `global.mutation`; other host globals
@@ -32,11 +36,9 @@
 //! whose base is a **module top-level binding** (`module_bindings`) is escalated
 //! to `global.mutation` (class 6) — the "module var used for cross-component
 //! communication" anti-pattern — while a genuinely captured enclosing-function
-//! local stays `hidden.mutation` (class 3). The distinction is syntactic/
-//! best-effort (the flat-scope approximation): a local/param that shadows a
-//! module binding still wins as local/param **when declared before the write**
-//! (the walker collects `locals` in traversal order — see the `locals` field
-//! doc), since those are checked first.
+//! local stays `hidden.mutation` (class 3). The binding identity decides: a
+//! local, a param or an enclosing binding that has the name of a module binding
+//! is not the module binding.
 //!
 //! Write sites we recognise: `=` and compound assignments (`AssignExpr`),
 //! `++`/`--` (`UpdateExpr`), the `delete` unary operator (`UnaryExpr`), and
@@ -275,10 +277,12 @@ impl<'a> MutationWalker<'a> {
             Base::This => return self.classify_this(place, is_direct_init),
         };
         let name = id.0.as_ref();
-        if self.locals.contains(id) {
-            Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
-        } else if self.params.contains(id) {
+        // A param first: `function f(o) { var o = o || {}; }` declares one binding
+        // in JS (the `var` names the param again), and the caller shares it.
+        if self.params.contains(id) {
             Classification::new(ParamMutation, 3, false, false, Tier::Heuristic, "param")
+        } else if self.locals.contains(id) {
+            Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
         } else if self.module_bindings.is_enclosed(id) {
             // A binding of an enclosing function or block, written from a nested
             // unit (#78). Its name can match a module binding or an import; the
