@@ -3,12 +3,14 @@
 Two tiers live here:
 
 1. **Shared-knowledge references** (this directory's root) — the durable, cross-language
-   models every frontend must agree on. These are *descriptive* ("code wins where they
-   disagree") but they are the working contract. **Read these, not the spec history.**
-2. **SDD artifacts** (`docs/superpowers/specs/`, `docs/superpowers/plans/`) — the numbered
-   spec→plan pairs that *produced* the code. They are historical record and the
-   **tie-breaker of record**: read one only when the shared knowledge contradicts itself
-   or the code, never as a how-to. (Then fix the guideline so the next reader needn't look.)
+   models every frontend must agree on. They are *descriptive*: they say what the code does.
+   **Read these, not the spec history.**
+2. **Design records** (`docs/superpowers/specs/`, `docs/superpowers/plans/`) — the numbered
+   specs and plans of earlier decisions. A spec records why a decision was made. It does not
+   decide what the code must do: the code and its tests are the record of behavior. Read one
+   only for the reason behind a decision, never as a how-to. When the shared knowledge
+   contradicts itself or the code, report it as a finding, with the output that shows what
+   the code does.
 
 ## If you are adding a new language frontend
 
@@ -17,13 +19,14 @@ docs + the code**, without reading any spec. Start here:
 
 1. **[`adding-a-language-frontend.md`](adding-a-language-frontend.md)** — the prescriptive
    authoring checklist: the trait to implement, the crate skeleton, every per-axis
-   decision, wiring, and the test bar. It links out to the three guidelines below at the
+   decision, wiring, and the test bar. It links out to the guidelines below at the
    points where each decision is made.
 2. Then the shared models, each governing one axis you must fill a column into:
+   - **[`effect-scoring-guideline.md`](effect-scoring-guideline.md)** — world vs state effects, occurrence counting, which unit gets an effect, tiers and confidence, and the two containment discounts.
    - **[`mutation-classification-guideline.md`](mutation-classification-guideline.md)** — how a write site becomes a mutation effect.
    - **[`corpus-profile-guideline.md`](corpus-profile-guideline.md)** — which files are scanned vs skipped (your `CORPUS_PROFILE`).
    - **[`cross-file-resolution-guideline.md`](cross-file-resolution-guideline.md)** — imports → definitions, the call graph, propagation, and the first-party/third-party boundary.
-   - **[`scope-aware-binding-resolution-guideline.md`](scope-aware-binding-resolution-guideline.md)** — a name use → the binding it denotes, within a unit (feeds the mutation model). ***Implemented for the Python frontend** (plan 030); still a target for TS/Rust.*
+   - **[`scope-aware-binding-resolution-guideline.md`](scope-aware-binding-resolution-guideline.md)** — a name use → the binding it denotes, within a unit (feeds the mutation model). *Implemented for all three frontends: Python (plan 030), Rust (spec 031) and TS/JS (spec 033).*
 3. Normative source for scores (no spec needed): `crates/fxrank-core/src/score.rs`
    (weights, discounts, `own_score`, `rank_key`) and the `EffectKind`/`RiskKind`
    vocabularies in `crates/fxrank-core/src/effect.rs`.
@@ -33,19 +36,18 @@ docs + the code**, without reading any spec. Start here:
 | File | Genre | Governs |
 |---|---|---|
 | `adding-a-language-frontend.md` | Prescriptive guide | Building a new frontend end-to-end |
+| `effect-scoring-guideline.md` | Descriptive model | Effects → score inputs: counting, attribution, confidence, discounts, per language |
 | `mutation-classification-guideline.md` | Descriptive model | Write-site → mutation effect, per language |
 | `corpus-profile-guideline.md` | Descriptive model | File selection / skip, per language |
 | `cross-file-resolution-guideline.md` | Descriptive model | Cross-file resolution, call graph, propagation |
-| `scope-aware-binding-resolution-guideline.md` | Descriptive model (Python done; TS/Rust target) | Intra-unit name → binding resolution, feeding the mutation model |
+| `scope-aware-binding-resolution-guideline.md` | Descriptive model (all three frontends conform) | Intra-unit name → binding resolution, feeding the mutation model |
 | `008-dogfood-deltas.md` | Historical log | One-time spec-008 before/after observation (not a live model) |
 
 The descriptive models roughly share one shape — a **shared model**, a per-language
 breakdown (a table in the mutation/corpus guidelines; a richer structure in the cross-file
 one), **Honest per-language differences (intentional)**, and **Per-frontend realization**
 (headings vary slightly) — so a new language is, in each, one new column/bullet plus one
-realization bullet. (The scope-aware-binding-resolution model is **implemented for the Python
-frontend** (plan 030) and remains a **target** for TS/Rust — it follows the same shape so
-each frontend slots in as it is built.)
+realization bullet.
 
 ## Candidate work (documented, not yet filed as issues)
 
@@ -59,10 +61,10 @@ rationale intact (rather than re-deriving it):
   **`cross-file-resolution-guideline.md` → *Deferred — scope-aware call resolution***. Gated by
   #83's nested-unit dogfood magnitude; not required to close #78.
 
-## SDD artifacts (`docs/superpowers/`)
+## Design records (`docs/superpowers/`)
 
-Numbered `NNN-*` spec/plan pairs share a 3-digit prefix (`specs/003-*` ↔ `plans/003-*`).
-**Spec 001 is the scoring source-of-truth of record**, but for day-to-day frontend work
-the code (`fxrank_core::score` / `effect`) is the live authority — consult 001 only when
-you need the original rationale. The 025-series specs cover cross-file resolution +
-propagation; their durable content is distilled into the cross-file guideline above.
+Numbered `NNN-*` specs and plans share a 3-digit prefix (`specs/003-*` ↔ `plans/003-*`).
+Not every spec has a plan. The code (`fxrank_core::score` / `effect`) is the record of
+scoring behavior. Spec 001 gives the reason for the original scoring model. The 025-series
+specs cover cross-file resolution + propagation; their durable content is distilled into the
+cross-file guideline above.

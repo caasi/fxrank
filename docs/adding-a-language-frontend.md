@@ -1,10 +1,15 @@
 # Adding a language frontend (authoring guide)
 
-This is the prescriptive companion to the three descriptive shared-knowledge models. It
-enumerates every decision a new frontend must make and points each at the doc or code that
-governs it. **You should not need to read any `docs/superpowers/specs/*` to build a frontend** —
-the specs are history; this guide + the guidelines + the code (`fxrank-core`) are the live
-contract. Where this guide and the code disagree, the code wins — tell us so we fix the guide.
+This is the prescriptive companion to the descriptive shared-knowledge models that
+`docs/README.md` lists. It enumerates every decision a new frontend must make and points each
+at the doc or code that governs it.
+
+**The base design is prose on purpose.** A deterministic intermediate representation shared
+by all frontends would have to support every feature of every language. A coding agent can
+read a prose model and apply it to the syntax of its own language. So this guide and the
+guidelines give the model, the code in `fxrank-core` does the arithmetic, and the tests of each
+frontend pin what it outputs. You do not need to read any `docs/superpowers/specs/*` to build a
+frontend. Where this guide and the code disagree, that is a finding: report it (§7).
 
 Work an existing frontend beside you as a worked example: **Rust**
 (`crates/fxrank-lang-rust`) is the smallest (syntactic; uses the mut-channel discount but
@@ -101,11 +106,13 @@ strings — add kinds to `EffectKind`/`RiskKind` in core (each has `wire()` + a 
 
 | Axis | Decision you make | Governed by |
 |---|---|---|
-| **Effect vocabulary** | Which world effects (IO/net/panic — never discountable) vs state effects (mutation — boundary-containable) your language exposes; map each to an existing `EffectKind` or add one to core | `fxrank_core::effect` + spec 003/006 thesis |
+| **Effect vocabulary** | Which world effects (IO/net/panic — never lowered by a containment discount) vs state effects (mutation — containment-discountable) your language exposes; map each to an existing `EffectKind` or add one to core | `fxrank_core::effect` + **`effect-scoring-guideline.md`** §1 |
 | **Mutation model** | Fill a new column in the canonical mapping: local/param/this/global/hidden mutation, `contained`/`hidden` flags, subreason vocab (`interior-mut`/`captured-binding`/`ref-cell-write`). Collect your module-binding set for `global.mutation` | **`mutation-classification-guideline.md`** |
-| **Boundary / containment discount** | Typed langs: a `coverage.rs` measuring signature typed-slot coverage → `apply_boundary_discount` (floor 0 for contained). Rust-style ownership langs: a mut-channel `apply_discount` instead. State *which* your language uses and why | `fxrank_core::score` (`apply_discount` vs `apply_boundary_discount`) |
+| **Boundary / containment discount** | Typed langs: a `coverage.rs` measuring signature typed-slot coverage → `apply_boundary_discount` (floor 0 for contained). Rust-style ownership langs: a mut-channel `apply_discount` instead. State *which* your language uses and why | **`effect-scoring-guideline.md`** §5 + `fxrank_core::score` |
+| **Counting and attribution** | Count each syntactic site once (no loop unrolling). Find your language's pure constructs that run their parts at once (charge the inner effect to the enclosing unit) and its lazy constructs (charge only the part that runs at once) | **`effect-scoring-guideline.md`** §2, §3 |
+| **Tier and confidence** | The tier of each signal (`exact`/`path`/`heuristic`), and which imports make a `path` call uncertain (the `shadowed_path` penalty) | **`effect-scoring-guideline.md`** §4 |
 | **Corpus profile** | Your `CORPUS_PROFILE` four channels (`prune_dirs`, `exclude_file_globs`, `test_file_globs`, `prune_marker_files`); whether test-skip is name-based, source-based (AST), or both | **`corpus-profile-guideline.md`** |
-| **Imports & bindings** | `ImportTable` (local name → module string, dynamic flag) and the module-level binding set. *(Target: the scope-aware resolver — name use → `BindingOrigin` + binding id, feeding the mutation model)* | cross-file guideline *The floor*; **`scope-aware-binding-resolution-guideline.md`** (target, plan 030) |
+| **Imports & bindings** | `ImportTable` (local name → module string, dynamic flag) and the module-level binding set. Scope-aware binding resolution: a name use → the binding it denotes, feeding the mutation model | cross-file guideline *The floor*; **`scope-aware-binding-resolution-guideline.md`** (Rust, TS/JS and Python conform) |
 | **Cross-file refs** | Per `CallSiteRef`: set `qualified` (is this a qualified outward reference?) and `first_party` (in-codebase but maybe out-of-scope?). Core filters on these bools — no language syntax in core | **`cross-file-resolution-guideline.md`** (*What becomes a reach*, first/third-party classifier) |
 | **Function-unit granularity** | Every function — named or anonymous, **including nested `fn`s, methods, closures/lambdas/arrows** — is its own unit (one `Hotspot` + one `UnitRecord`). A unit's own-body walk **must not descend into a nested unit's body**: nested effects are never rolled into the parent (no double-counting); the enclosing caller inherits them only through the cross-file fold. Python (`def`/nested `def`/`lambda`) and TS (fns/arrows) do this — folding a nested body into its parent is a bug. *(TS's React two-pass deliberately absorbs recognized hook-callbacks into the owning component — a domain override, not the base rule.)* | this guide + cross-file guideline *Propagation* |
 | **Module-init units** | If your language runs code at import time (top-level statements, decorators, default args, class bodies), synthesize one `<module>` unit per module. Rust rarely needs this (const-eval at compile time) | cross-file guideline *Module-init units* |
@@ -115,69 +122,20 @@ For each axis, add your language as a new **column** in that guideline's per-lan
 and a **bullet** under its *Honest per-language differences* / *Per-frontend realization* —
 and preserve any *intentional* difference already recorded there rather than "aligning" it.
 
-### 3.1 A closure is not a nested fn — thread the capture environment *(target model — not yet implemented, #84)*
+### 3.1 Closures and the capture environment *(target model — not yet implemented, #84)*
 
-The granularity row above makes **every** nested unit its own `Hotspot` + `UnitRecord`, and
-that is right for *effects*. But a **closure is fundamentally different from a nested named
-fn**: a nested `fn` does **not** capture; a closure's whole essence is **capturing the
-enclosing scope**. Making a closure its own unit and analyzing it *in isolation* throws away
-the enclosing binding context that mutation classification needs — and that loss is exactly
-the dilemma the #83 dogfood exposed (`docs/032-nested-unit-dogfood.md`, Q5): a captured write
-classified with no enclosing context is either **over-scored** (Q5(a), what Rust ships: every
-captured write becomes `hidden.mutation "captured-binding"`) or **under-scored** (the rejected
-Q5(c) move-gate interim: every non-`move` captured write becomes contained `local.mutation`),
-because the isolated closure
-unit cannot tell a captured **owned local** (genuinely contained) from a captured **`&mut`
-param** (caller-visible, escaping) from a captured **`&`/`&RefCell`** (interior-mut, must
-score high). Both are guesses.
+A closure captures its enclosing scope. A nested named fn does not. The target model threads
+the enclosing unit's bindings into the closure as classification context, and re-attributes an
+escaping captured write to the enclosing unit. It is not implemented yet, so do not build it in
+a new frontend. The model is in `mutation-classification-guideline.md` (*Target model*) and
+`cross-file-resolution-guideline.md` (*Captured-effect re-attribution*).
 
-**The rule (cross-language principle, where this is headed).** A frontend that makes a
-closure its own unit **must thread the *enclosing* unit's binding sets in as classification
-context** — the params (`&mut`-param set, shared-`&`-ref set), the owned locals
-(`let`/`let mut` set), and the module statics. This is the **capture environment**. It
-carries classification *context* downward; it does **not** carry the enclosing unit's
-*effects* (the closure still owns its own effects — the #83 no-double-count boundary for
-*effects* is intact). A captured write is then classified by the **nature of the captured
-binding** in that environment (owned local → contained; `&mut` param / shared ref →
-escaping / interior-mut; static → global — the full cascade is
-`mutation-classification-guideline.md`), and an **escaping** captured effect is
-**re-attributed to the binding's owner** — the enclosing unit — because an inline
-higher-order-function closure (`things.for_each(|x| dst.push(x))`) has **no call edge** to the
-closure, so its escaping mutation would otherwise never reach the enclosing fn's caller
-(`cross-file-resolution-guideline.md`, *Captured-effect re-attribution*).
-
-**Cross-language shape (a provability limit, not an ontological one).** TS/JS and Python nested
-functions capture outer variables **exactly like Rust closures** — this is not a Rust
-peculiarity. A captured mutation of a **truly-local outer variable consumed in-frame** is morally
-**contained** in those languages too. The difference is **epistemic**: Rust's ownership/borrow
-system gives a cheap **syntactic proof of containment** (an owned `let`) that GC languages lack,
-so absent that proof they **conservatively default** captured mutations to external — not because
-there is *nothing to contain*. So the model splits cleanly:
-
-- **Universal (all frontends):** absent a containment proof, a captured mutation is treated as an
-  **external effect** and **re-attributes to the binding's owner** (the enclosing unit).
-  Threading the enclosing environment as context and re-attributing the captured mutation up is
-  the **cross-language** core.
-- **Rust-only ownership-based refinement:** ownership gives Rust a *second*, provable case where
-  the GC languages conservatively keep *one* — a captured **owned local** is *contained*
-  (discounted; the owned-`let` syntax plus the capture environment is the proof), while a
-  captured **`&mut` param / `&`-ref** stays external, the same as the conservative default. The
-  contained owned-local subset has **no cross-language analog**.
-
-There is **also** a **language-neutral** containment proof the model doesn't yet exploit —
-**inline-non-escaping consumption** (the closure passed directly to a synchronous
-`.forEach`/`.map`/`.for_each`, never stored/returned/spawned) — which proves containment in
-TS/Python too; flag it as a future cross-language refinement.
-
-Do **not** frame TS/Python as weaker — they simply **lack Rust's cheap syntactic proof** of
-containment. **Rust's #83 today isolates closures without the environment** — it ships the coarse
-flat Q5(a) fallback (a `move`-gate, Q5(c), was tried and **reverted** as a rejected interim); the
-capture environment is the target this row is headed toward, filed as **#84**.
-
-## 4. The scoring model (no spec needed)
+## 4. The scoring arithmetic
 
 Normative source: `crates/fxrank-core/src/score.rs`. You emit effects/risks with a
-**class**; core does the arithmetic — you never compute a final score by hand.
+**class**; core does the arithmetic — you never compute a final score by hand. The rules for
+what you feed into it (counting, attribution, tiers, the discounts) are in
+`effect-scoring-guideline.md`.
 
 - **Fibonacci class weights**: `CLASS_WEIGHTS = [0,1,2,3,5,8,13,21,34]` (class 0..8).
 - **`own_score = max_weight + 0.5 × Σ(rest)`** — the top effect dominates, siblings damp.
@@ -185,7 +143,7 @@ Normative source: `crates/fxrank-core/src/score.rs`. You emit effects/risks with
 - **`rank_key`** — the composite sort key core uses to rank hotspots: a tuple
   `(max_class, own_score×2 rounded, risk_weight, confidence×100 rounded)` of type
   `(u8, u64, u32, u32)`, ordered lexicographically — not a single scalar.
-- **Discounts are a class down-shift, not point subtraction**, and touch **only the
+- **Containment discounts are a class down-shift, not point subtraction**, and touch **only the
   mutation channel**: `apply_discount` (Rust `&mut` −2 / `&mut self` −1, floor 1, cancelled
   inside `unsafe`) vs `apply_boundary_discount` (typed langs, floor 0 for `contained`).
 - **`Hotspot.id` is `path:line:col:symbol`** — an opaque within-report key; `col` is the
@@ -227,7 +185,9 @@ Normative source: `crates/fxrank-core/src/score.rs`. You emit effects/risks with
   varies per crate: `analyze_fixture` in `fxrank-lang-rust`, `analyze_fixture_unit` in
   `fxrank-lang-ts`, `analyze_fixture_as` in `fxrank-lang-python`). Use **`insta`** snapshots
   for output shape (`cargo insta review` to accept).
-- **RED→GREEN** — write the failing test first for each detector/decision (TDD).
+- **Spike, then RED→GREEN** — first scan a small sample to see what the sibling frontend
+  outputs for the same construct (`echo '<code>' | cargo run -p fxrank -- scan --lang <lang> -`).
+  Then write the failing test for each detector/decision, and make it pass (TDD).
 - **Gates that must pass** (CI enforces all): `cargo fmt --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and
   the **slim build** `cargo build -p fxrank --no-default-features --features <lang>`.
@@ -237,11 +197,22 @@ Normative source: `crates/fxrank-core/src/score.rs`. You emit effects/risks with
   discount working). Record any intentional deltas or caught false-positives the way
   `008-dogfood-deltas.md` did.
 
-## 7. When you genuinely need the history
+## 7. Where the design lives, and what to do when it does not answer
 
-Everything above is enough to build and ship. **Reach for a spec only when the shared
-knowledge contradicts itself, or contradicts the code** — the spec is the tie-breaker of
-record. (When you find such a contradiction, fix the guideline so the next author doesn't
-have to make the same trip.) The archive: 001 (scoring model), 003 (TS / the typed-boundary
-thesis), 006 (Python), 008 (mutation alignment), 025-series (cross-file resolution +
-propagation). Read the one relevant section — never the whole tree.
+| Layer | Answers | Where |
+|---|---|---|
+| Prose model | What a construct means, and which per-language differences are intentional | this guide and the guidelines in `docs/` |
+| Code | The arithmetic and the vocabulary: weights, discounts, classes, tiers | `fxrank-core` |
+| Tests | What each frontend outputs for a given source | `tests/` and the unit tests of each crate |
+| Specs | Why a decision was made | `docs/superpowers/specs/` |
+
+- **A decision that the guide does not answer:** write the construct as a fixture for the
+  sibling frontend whose language is closest to yours, scan it, and read the output. Make your
+  frontend agree. If your language needs a different result, report the difference to the
+maintainer, who decides whether it is intentional. Then add the decision to the
+  guideline that governs that axis, so that the next author does not need to find it again.
+- **A guideline that contradicts itself or the code:** report it as a finding, with the test or
+  scan output that shows what the code does. Do not change the code to match the prose.
+- **The reason behind a decision:** read the one spec section that made it. The archive: 001
+  (scoring model), 003 (TS / the typed-boundary thesis), 006 (Python), 008 (mutation
+  alignment), 025-series (cross-file resolution + propagation). Never read the whole tree.
