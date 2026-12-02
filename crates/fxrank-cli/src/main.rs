@@ -435,6 +435,11 @@ fn walk_dir(
             return;
         }
     };
+    // read_dir order differs between filesystems (tmpfs vs ext4), and every list
+    // that Report::build does not sort keeps this order. Sort so that a scan gives
+    // the same report on every machine.
+    let mut entries: Vec<_> = entries.collect();
+    entries.sort_by_key(|e| e.as_ref().map(|d| d.file_name()).ok());
     for entry_result in entries {
         match entry_result {
             Err(e) => {
