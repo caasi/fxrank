@@ -8,9 +8,9 @@ per-language differences. It is not a contract; nothing is required to conform.
 
 Each frontend (`crates/fxrank-lang-{rust,ts,python,shell}/src/detect/mutation.rs`) reduces
 a write to a **base name**, classifies it against the bindings of the unit via a
-**fixed priority cascade**, and emits an `EffectKind` (`fxrank-core`). TS uses **flat
-per-unit binding sets**; Python resolves through a `ScopeTree` (plan 030) and Rust through a
-lexical scope stack (spec 031). An *unresolved base* is the proxy for "captured/module". Like TS/Python, Rust stops at
+**fixed priority cascade**, and emits an `EffectKind` (`fxrank-core`). Python resolves through a
+`ScopeTree` (plan 030), Rust through a lexical scope stack (spec 031), and TS through the binding
+identity that swc's `resolver` pass gives (spec 033). An *unresolved base* is the proxy for "captured/module". Like TS/Python, Rust stops at
 nested functions and closures — each nested `fn`/method/closure is its own unit, so the
 enclosing walker does not descend into it (#83). Shell
 has no closures — its cascade is a **declaration-vs-hidden gate**, not a binding-resolution
@@ -240,9 +240,12 @@ discounted to 2). Hidden state scores above declared state.
   proxy), at any depth and in an inline `mod`; interior-mut on shared `&` receivers → hidden.
   A write to a by-value `mut` param or `mut self` is `local.mutation`. Each closure is its own
   unit (#83).
-- **TS** — `var` hoist vs `let`/`const` TDZ unmodeled; `useRef().current` → ref-cell hidden;
-  imports + `globalThis`/`window` + **module top-level bindings** (`const`/`let`/`var`/`fn`/`class`,
-  incl. `export`/named-default) → global; captured enclosing-function local → hidden.
+- **TS** — each binding has the identity `(sym, ctxt)` from swc's `resolver` pass (spec 033), so
+  `var` hoisting, `let`/`const` blocks and TDZ, `catch` params and function and class declarations
+  follow the JS rules; `useRef().current` → ref-cell hidden; imports + `globalThis`/`window` +
+  **module bindings** (top-level declarations, also `enum`, `namespace`, `import x = require()` and
+  a `var` hoisted out of a top-level block) → global; a binding of an enclosing function or block
+  → hidden (`captured-binding`), also when its name matches a module binding.
 - **Python** — `global`/`nonlocal` pre-scanned; prescan now also collects `for`/`async for`
   loop targets, `with … as`/`async with … as` names, and `except … as`/`except* … as` names
   as function-local bindings (shadowing same-named module-level names); **module top-level

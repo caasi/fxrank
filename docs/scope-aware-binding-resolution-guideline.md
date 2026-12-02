@@ -13,9 +13,9 @@ This is a **descriptive reference** for the shared cross-language model. It bega
 **target model** (the design plan 030 builds); the **Python frontend now conforms** —
 plan 030 landed for Python (`crates/fxrank-lang-python/src/scope.rs`, with the mutation detector
 ported onto `ScopeTree::resolve`). The **Rust frontend conforms** through a lexical scope
-stack in its mutation walker (spec 031). **TS remains a target.** The **floor for TS** is the
-flat per-unit binding *sets* (`locals`/`params`/`globals`/… and the file-wide `Imports` table)
-documented in `mutation-classification-guideline.md` *(Shared model)*. It is not a contract; nothing is required to
+stack in its mutation walker (spec 031). The **TS/JS frontend conforms** through swc's own
+`resolver` pass, which gives each binding the identity `(sym, ctxt)` (spec 033). All three
+frontends now conform. It is not a contract; nothing is required to
 conform, and where this disagrees with the code, the code wins — but during plan 030 this file
 and the code are written together.
 
@@ -206,7 +206,11 @@ model each resolver builds over its own AST is not**, and must not be.
   **block-scoped with a TDZ**; closures capture by reference; a namespace import
   (`import * as V`) is an **immutable module namespace** (→ its own suppression, like
   `ModuleImport`) while default/named/`require` bind possibly-mutable objects. Block/TDZ
-  distinctions are JS semantics — no other frontend models them.
+  distinctions are JS semantics — no other frontend models them. The TS realization does not
+  write these rules again: swc's `resolver` pass applies them and writes the binding identity
+  `(sym, ctxt)` into each identifier (spec 033). A closure is its own unit, so a closure write to
+  a binding of its enclosing function resolves across the unit boundary to `EnclosingCaptured`,
+  also when the name matches a module binding or an import.
 - **Rust (`syn`)** — bindings come from **patterns**, not just `let`: `for <pat> in`,
   `if let`/`while let`, `match`-arm patterns (`Ok(mut x)`), and closure params all
   introduce `Local` bindings; item/block scoping and pattern destructuring are Rust's.
@@ -278,7 +282,7 @@ decide "global vs shadowing param"), not the host.
   `global`/`nonlocal` prescan + per-function local/param sets) and owns both named #78
   repros (the #50 shadow guard and the cross-function-collision characterization test), so
   it is the best conformance canary.
-- **TS second** — block/hoist/TDZ/closure, the #29 family.
+- **TS second** (done last, in spec 033) — block/hoist/TDZ/closure, the #29 family.
 - **Rust last** (done in spec 031) — the interim `seed_pat_locals` patch was the thing to
   **supersede**: its flat function-scoped insertion of `for`/`if let`/
   `match`-arm/closure bindings becomes proper scope-pushed bindings in the resolver. Its
