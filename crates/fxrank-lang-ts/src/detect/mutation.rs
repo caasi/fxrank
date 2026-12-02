@@ -48,8 +48,9 @@ use fxrank_core::effect::{Effect, EffectKind, Tier};
 use fxrank_core::score::weight_for_class;
 use std::collections::HashSet;
 use swc_ecma_ast::{
-    AssignExpr, AssignOp, AssignTarget, BindingIdent, Callee, Expr, MemberExpr, MemberProp,
-    ObjectPatProp, Pat, SimpleAssignTarget, UnaryExpr, UnaryOp, UpdateExpr, VarDeclarator,
+    AssignExpr, AssignOp, AssignTarget, BindingIdent, Callee, Expr, Id, Ident, MemberExpr,
+    MemberProp, ObjectPatProp, Pat, SimpleAssignTarget, UnaryExpr, UnaryOp, UpdateExpr,
+    VarDeclarator,
 };
 use swc_ecma_visit::{Visit, VisitWith};
 
@@ -103,16 +104,18 @@ pub fn detect_with_refs(
 }
 
 struct MutationWalker<'a> {
-    /// Idents bound by the signature's parameter patterns.
-    params: HashSet<String>,
-    /// Idents introduced by `const`/`let`/`var` in the body (populated while
-    /// walking; a flat function-scoped set, the Milestone-A approximation).
+    /// Bindings of the signature's parameter patterns, as `(sym, ctxt)` (#78).
+    params: HashSet<Id>,
+    /// Bindings introduced by `const`/`let`/`var` in the body, as `(sym, ctxt)`
+    /// (populated while walking). The context is scope-qualified (see
+    /// `functions::resolve_bindings`), so a block binding does not match a
+    /// same-name use after its block.
     ///
     /// Ordering note: a write to a `var`-declared binding that appears BEFORE
     /// its declarator in source order is classified as `hidden.mutation` rather
     /// than `local.mutation` (TDZ makes this a runtime error for `let`/`const`,
     /// so practical impact is limited to `var` hoisting).
-    locals: HashSet<String>,
+    locals: HashSet<Id>,
     /// Idents bound to `useRef(...)` calls (`const r = useRef(0)` → `r`).
     /// Writes to `r.current` are `HiddenMutation` class 3 (ref-cell semantic),
     /// not the `LocalMutation` class 1 that `locals` would produce.
@@ -138,7 +141,9 @@ impl<'a> MutationWalker<'a> {
     ) -> Self {
         let mut params = HashSet::new();
         for pat in &sig.params {
-            collect_pat_bindings(pat, &mut params);
+            for_each_pat_ident(pat, &mut |id| {
+                params.insert(id.to_id());
+            });
         }
         MutationWalker {
             params,
@@ -170,7 +175,7 @@ impl<'a> MutationWalker<'a> {
         verb: &str,
         is_direct_init: bool,
     ) {
-        let Some(base) = base_ident(place) else {
+        let Some(base) = write_base(place) else {
             return;
         };
         // A ref binding (`const r = useRef(...)`) only qualifies as a ref-cell
@@ -185,9 +190,14 @@ impl<'a> MutationWalker<'a> {
         // wins over inherited ref binding. A genuine useRef binding is always a
         // `const/let r = useRef()` declarator (a local), never a param, so this
         // guard does not affect the component's own-body path.
-        let is_ref_cell = self.ref_bindings.contains(&base)
-            && !self.params.contains(&base)
-            && has_current_in_chain(place);
+        let is_ref_cell = match &base {
+            Base::Binding(id) => {
+                self.ref_bindings.contains(id.0.as_ref())
+                    && !self.params.contains(id)
+                    && has_current_in_chain(place)
+            }
+            Base::This => false,
+        };
         let c = if is_ref_cell {
             // Ref-cell write: hidden mutation class 3, not contained.
             Classification::new(
@@ -232,34 +242,27 @@ impl<'a> MutationWalker<'a> {
     /// bare reassignment of the binding itself (e.g. `r = makeRef()`) and should
     /// fall through to normal classification here — `r` is in `locals`, so it
     /// becomes `local.mutation` class 1.
-    fn classify(&self, base: &str, place: &Expr, is_direct_init: bool) -> Classification {
+    fn classify(&self, base: &Base, place: &Expr, is_direct_init: bool) -> Classification {
         use EffectKind::*;
-        if base == "this" {
-            if self.is_constructor && is_direct_init && direct_this_field(place) {
-                // A DIRECT plain-`=` field-init `this.<ident> = …` — honest, bounded
-                // local init. Compound assigns, updates, delete, and method receivers
-                // are NOT direct inits and escape to this.mutation.
-                Classification::new(LocalMutation, 1, true, false, Tier::Heuristic, "ctor this")
-            } else {
-                // Normal method, OR a constructor write that is NOT a direct field-init
-                // (compound `+=`, update `++`, delete, method receiver `this.xs.push`,
-                // subscript `this[i]`, deeper chain `this.a.b`) — escapes, not contained.
-                Classification::new(ThisMutation, 3, false, false, Tier::Heuristic, "this field")
-            }
-        } else if self.locals.contains(base) {
+        let id = match base {
+            Base::Binding(id) => id,
+            Base::This => return self.classify_this(place, is_direct_init),
+        };
+        let name = id.0.as_ref();
+        if self.locals.contains(id) {
             Classification::new(LocalMutation, 1, true, false, Tier::Exact, "local")
-        } else if self.params.contains(base) {
+        } else if self.params.contains(id) {
             Classification::new(ParamMutation, 3, false, false, Tier::Heuristic, "param")
-        } else if base == "globalThis"
-            || base == "window"
-            || self.imports.resolve(base).is_some()
-            || self.module_bindings.contains(base)
+        } else if name == "globalThis"
+            || name == "window"
+            || self.imports.resolve(name).is_some()
+            || self.module_bindings.contains(name)
         {
             // A host global (`globalThis`/`window`), an imported binding, or a
             // write to a MODULE top-level binding — module-shared state used for
             // cross-component communication (issue #29). Checked AFTER
             // locals/params, so a function-scoped binding that shadows a module
-            // name still wins (the flat-scope syntactic approximation).
+            // name still wins.
             Classification::new(GlobalMutation, 6, false, false, Tier::Heuristic, "global")
         } else {
             // Captured enclosing-function local — hidden from the signature, but
@@ -267,6 +270,28 @@ impl<'a> MutationWalker<'a> {
             Classification::new(HiddenMutation, 3, false, true, Tier::Heuristic, "captured")
                 .with_subreason("captured-binding")
         }
+    }
+
+    /// The `this` rows of the escape-classification table.
+    fn classify_this(&self, place: &Expr, is_direct_init: bool) -> Classification {
+        use EffectKind::*;
+        if self.is_constructor && is_direct_init && direct_this_field(place) {
+            // A DIRECT plain-`=` field-init `this.<ident> = …` — honest, bounded
+            // local init. Compound assigns, updates, delete, and method receivers
+            // are NOT direct inits and escape to this.mutation.
+            Classification::new(LocalMutation, 1, true, false, Tier::Heuristic, "ctor this")
+        } else {
+            // Normal method, OR a constructor write that is NOT a direct field-init
+            // (compound `+=`, update `++`, delete, method receiver `this.xs.push`,
+            // subscript `this[i]`, deeper chain `this.a.b`) — escapes, not contained.
+            Classification::new(ThisMutation, 3, false, false, Tier::Heuristic, "this field")
+        }
+    }
+
+    /// `true` when `id` is a binding of this unit (a local or a param).
+    fn is_own(&self, id: &Ident) -> bool {
+        let id = id.to_id();
+        self.locals.contains(&id) || self.params.contains(&id)
     }
 
     /// #50: `true` when `expr` is a bare identifier (modulo paren / TS wrappers)
@@ -282,8 +307,7 @@ impl<'a> MutationWalker<'a> {
         matches!(
             strip_place_wrappers(expr),
             Expr::Ident(id)
-                if !self.locals.contains(id.sym.as_ref())
-                    && !self.params.contains(id.sym.as_ref())
+                if !self.is_own(id)
                     && matches!(self.imports.import_target(&id.sym), Some(ImportTarget::Namespace))
         )
     }
@@ -300,11 +324,7 @@ impl<'a> MutationWalker<'a> {
     fn is_web_global_receiver(&self, expr: &Expr) -> bool {
         match strip_place_wrappers(expr) {
             // bare `sessionStorage` — shadow-aware.
-            Expr::Ident(id) => {
-                is_web_storage_name(&id.sym)
-                    && !self.locals.contains(id.sym.as_ref())
-                    && !self.params.contains(id.sym.as_ref())
-            }
+            Expr::Ident(id) => is_web_storage_name(&id.sym) && !self.is_own(id),
             // `window.sessionStorage` / `globalThis.indexedDB` — the alias is not
             // shadow-checked, matching the read-side canonicalization.
             Expr::Member(MemberExpr {
@@ -369,8 +389,10 @@ impl Classification {
 
 impl Visit for MutationWalker<'_> {
     fn visit_var_declarator(&mut self, node: &VarDeclarator) {
-        // Every `const`/`let`/`var` binding in the body is a function-scope local.
-        collect_pat_bindings(&node.name, &mut self.locals);
+        // Every `const`/`let`/`var` binding in the body is a local of this unit.
+        for_each_pat_ident(&node.name, &mut |id| {
+            self.locals.insert(id.to_id());
+        });
         // Additionally, if the init is a `useRef(...)` call, record the bound
         // ident(s) as ref bindings so `.current` writes are classified correctly.
         if let Some(init) = &node.init
@@ -466,6 +488,28 @@ fn assign_target_base(target: &AssignTarget) -> Option<Expr> {
     }
 }
 
+/// The base of a write: `this`, or a binding as `(sym, ctxt)`.
+enum Base {
+    This,
+    Binding(Id),
+}
+
+/// The base of a place expression, with the binding identity of an ident base.
+/// Sees through the same wrappers as [`base_ident`].
+fn write_base(expr: &Expr) -> Option<Base> {
+    match expr {
+        Expr::Ident(id) => Some(Base::Binding(id.to_id())),
+        Expr::This(_) => Some(Base::This),
+        Expr::Member(m) => write_base(&m.obj),
+        Expr::Paren(p) => write_base(&p.expr),
+        Expr::TsAs(e) => write_base(&e.expr),
+        Expr::TsNonNull(e) => write_base(&e.expr),
+        Expr::TsTypeAssertion(e) => write_base(&e.expr),
+        Expr::TsSatisfies(e) => write_base(&e.expr),
+        _ => None,
+    }
+}
+
 /// Resolve the base ident of a place expression.
 ///
 /// `u.dirty` → `u` (recurse into the member object); `xs[i]` → `xs`;
@@ -556,28 +600,32 @@ fn strip_place_wrappers(expr: &Expr) -> &Expr {
 /// (`...rest`). Best-effort for nested destructuring (the same spirit as the
 /// Rust `collect_pat_bindings`).
 pub(crate) fn collect_pat_bindings(pat: &Pat, out: &mut HashSet<String>) {
+    for_each_pat_ident(pat, &mut |id| {
+        out.insert(id.sym.to_string());
+    });
+}
+
+/// Call `f` with every binding ident that a pattern introduces (the walk of
+/// [`collect_pat_bindings`], keeping the ident so its context is available).
+pub(crate) fn for_each_pat_ident(pat: &Pat, f: &mut impl FnMut(&Ident)) {
     match pat {
-        Pat::Ident(b) => {
-            out.insert(b.id.sym.to_string());
-        }
+        Pat::Ident(b) => f(&b.id),
         Pat::Array(a) => {
             for elem in a.elems.iter().flatten() {
-                collect_pat_bindings(elem, out);
+                for_each_pat_ident(elem, f);
             }
         }
         Pat::Object(o) => {
             for prop in &o.props {
                 match prop {
-                    ObjectPatProp::KeyValue(kv) => collect_pat_bindings(&kv.value, out),
-                    ObjectPatProp::Assign(a) => {
-                        out.insert(a.key.id.sym.to_string());
-                    }
-                    ObjectPatProp::Rest(r) => collect_pat_bindings(&r.arg, out),
+                    ObjectPatProp::KeyValue(kv) => for_each_pat_ident(&kv.value, f),
+                    ObjectPatProp::Assign(a) => f(&a.key.id),
+                    ObjectPatProp::Rest(r) => for_each_pat_ident(&r.arg, f),
                 }
             }
         }
-        Pat::Assign(a) => collect_pat_bindings(&a.left, out),
-        Pat::Rest(r) => collect_pat_bindings(&r.arg, out),
+        Pat::Assign(a) => for_each_pat_ident(&a.left, f),
+        Pat::Rest(r) => for_each_pat_ident(&r.arg, f),
         _ => {}
     }
 }
@@ -1207,8 +1255,8 @@ mod tests {
     #[test]
     fn function_local_shadowing_module_binding_is_local() {
         // A module `let shared` AND a function that declares its OWN `let shared`
-        // then writes it -> local.mutation (class 1). The shadow wins because
-        // locals are checked before the global arm (the flat-scope approximation).
+        // then writes it -> local.mutation (class 1): the write names the function's own
+        // binding, which has a different identity from the module binding (#78).
         let effects = detect_in_fn(
             "let shared = {}; function f(){ let shared = {}; shared.x = 1; }",
             "f",
