@@ -124,9 +124,11 @@ cargo install --git https://github.com/caasi/fxrank fxrank  # install the latest
 ```
 
 CI (`.github/workflows/ci.yml`) gates `fmt --check`, `clippy --workspace --all-targets -D
-warnings`, `test --workspace`, all slim builds (`--features rust`, `--features ts`,
-no-features), a Rust dogfood `scan crates/`, and a TS dogfood scan over the committed
-fixtures. Run the first three locally before pushing.
+warnings`, `test --workspace`, all slim builds (`--features` `rust`, `ts`, `python`,
+`shell`, and no features), and a Rust dogfood `scan crates/`. `test --workspace` includes
+`crates/fxrank-cli/tests/dogfood_snapshots.rs`, which pins the ranked JSON of a scan over each
+language's committed fixtures (accept a change with `cargo insta review`). Run the first three
+locally before pushing.
 
 ## Releasing to crates.io
 
