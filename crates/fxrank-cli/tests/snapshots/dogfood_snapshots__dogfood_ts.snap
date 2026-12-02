@@ -1,0 +1,5587 @@
+---
+source: crates/fxrank-cli/tests/dogfood_snapshots.rs
+expression: pretty
+---
+{
+  "diagnostics": [],
+  "hotspots": [
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 25,
+          "evidence": "localStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 2,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 47,
+          "evidence": "sessionStorage.removeItem(…)",
+          "kind": "net.fs.db",
+          "line": 2,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 79,
+          "evidence": "indexedDB.deleteDatabase(…)",
+          "kind": "net.fs.db",
+          "line": 2,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:2:10:d1_storage",
+      "inherited": [],
+      "line": 2,
+      "max_class": 7,
+      "own_score": 42.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 42.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d1_storage"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 3,
+          "evidence": "db.query(…)",
+          "kind": "net.fs.db",
+          "line": 11,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "new Date(…)",
+          "kind": "time.read",
+          "line": 12,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 14,
+          "evidence": "new WebSocket(…)",
+          "kind": "net.fs.db",
+          "line": 13,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/calls.ts:10:10:ctorsAndMethods",
+      "inherited": [],
+      "line": 10,
+      "max_class": 7,
+      "own_score": 35.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/calls.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 35.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "ctorsAndMethods"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 9,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 2,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 2,
+          "col": 3,
+          "evidence": "console.log(…)",
+          "kind": "logging",
+          "line": 3,
+          "tier": "path",
+          "weight": 2
+        },
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "Date.now(…)",
+          "kind": "time.read",
+          "line": 4,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "Math.random(…)",
+          "kind": "random",
+          "line": 5,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 4,
+          "col": 13,
+          "evidence": "process.env.HOME",
+          "kind": "env.read",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 11,
+          "evidence": "throw",
+          "kind": "panic",
+          "line": 7,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/calls.ts:1:16:io",
+      "inherited": [],
+      "line": 1,
+      "max_class": 7,
+      "own_score": 35.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/calls.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 35.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "io"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 14,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 32,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 17,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:13:3",
+          "specifier": "react"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:17:18",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:12:10:FetchData",
+      "inherited": [],
+      "line": 12,
+      "max_class": 7,
+      "own_score": 31.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx",
+      "propagated_max_class": 7,
+      "propagated_score": 33.5,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 32,
+          "evidence": "world effect during render phase",
+          "kind": "effect.in.render",
+          "line": 17,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx",
+          "tier": "heuristic",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "FetchData"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 74,
+          "evidence": "readFileSync(…)",
+          "kind": "net.fs.db",
+          "line": 5,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 102,
+          "evidence": "readFileSync(…)",
+          "kind": "net.fs.db",
+          "line": 5,
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:102",
+          "specifier": "node:fs"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:74",
+          "specifier": "node:fs"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:10:k3_block_leak_call",
+      "inherited": [],
+      "line": 5,
+      "max_class": 7,
+      "own_score": 31.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 33.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k3_block_leak_call"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 72,
+          "evidence": "sessionStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 8,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 98,
+          "evidence": "sessionStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 8,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 1,
+          "col": 72,
+          "evidence": ".clear on local sessionStorage",
+          "kind": "local.mutation",
+          "line": 8,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:8:10:d6_block_storage_leak",
+      "inherited": [],
+      "line": 8,
+      "max_class": 7,
+      "own_score": 32.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 32.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d6_block_storage_leak"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 36,
+          "evidence": "window.localStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 3,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 65,
+          "evidence": "globalThis.sessionStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 3,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:3:10:d1b_storage_qualified",
+      "inherited": [],
+      "line": 3,
+      "max_class": 7,
+      "own_score": 31.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 31.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d1b_storage_qualified"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 58,
+          "evidence": "localStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 9,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 3,
+          "col": 58,
+          "evidence": ".clear on param localStorage",
+          "kind": "param.mutation",
+          "line": 9,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:9:10:d7_param_storage",
+      "inherited": [],
+      "line": 9,
+      "max_class": 7,
+      "own_score": 22.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 22.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d7_param_storage"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 95,
+          "evidence": "localStorage.push(…)",
+          "kind": "net.fs.db",
+          "line": 9,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 3,
+          "col": 95,
+          "evidence": ".push on captured localStorage",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 9,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:9:87:<arrow@L9C87>",
+      "inherited": [],
+      "line": 9,
+      "max_class": 7,
+      "own_score": 22.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 22.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L9C87>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 28,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 21,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:21:14",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:20:10:RenderPhase",
+      "inherited": [],
+      "line": 20,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 28,
+          "evidence": "world effect during render phase",
+          "kind": "effect.in.render",
+          "line": 21,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx",
+          "tier": "heuristic",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "RenderPhase"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 25,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 34,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx:33:3",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx:32:10:AttributionEffect",
+      "inherited": [],
+      "line": 32,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "AttributionEffect"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 28,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:27:3",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:26:10:EffectPhase",
+      "inherited": [],
+      "line": 26,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "EffectPhase"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 89,
+          "evidence": "readFileSync(…)",
+          "kind": "net.fs.db",
+          "line": 3,
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:3:89",
+          "specifier": "node:fs"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:3:10:k1_param_shadows_named_fs_import",
+      "inherited": [],
+      "line": 3,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k1_param_shadows_named_fs_import"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 70,
+          "evidence": "localStorage.clear(…)",
+          "kind": "net.fs.db",
+          "line": 7,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 1,
+          "col": 70,
+          "evidence": ".clear on local localStorage",
+          "kind": "local.mutation",
+          "line": 7,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:7:10:d5_local_storage_shadow",
+      "inherited": [],
+      "line": 7,
+      "max_class": 7,
+      "own_score": 21.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 21.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_local_storage_shadow"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 75,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 6,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:6:10:k4_local_fetch_shadow",
+      "inherited": [],
+      "line": 6,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k4_local_fetch_shadow"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [
+        {
+          "class": 7,
+          "col": 21,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 2,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/worked.ts:1:16:loadUser",
+      "inherited": [],
+      "line": 1,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/worked.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 21.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "loadUser"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 35,
+          "evidence": "write to captured x",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 1,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk_with.js:1:10:usesWith",
+      "inherited": [],
+      "line": 1,
+      "max_class": 7,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk_with.js",
+      "propagated_max_class": 7,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 24,
+          "evidence": "with (…) {}",
+          "kind": "dynamic.code",
+          "line": 1,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk_with.js",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "usesWith"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:1:10:dyn",
+      "inherited": [],
+      "line": 1,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 43,
+          "evidence": "eval(…)",
+          "kind": "dynamic.code",
+          "line": 1,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "dyn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:2:10:dynFunc",
+      "inherited": [],
+      "line": 2,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 47,
+          "evidence": "new Function(…)",
+          "kind": "dynamic.code",
+          "line": 2,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "dynFunc"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": "write to global Cls.n",
+          "kind": "global.mutation",
+          "line": 25,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 37,
+          "evidence": "write to global modFn.n",
+          "kind": "global.mutation",
+          "line": 25,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 59,
+          "evidence": "update global modLet",
+          "kind": "global.mutation",
+          "line": 25,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 69,
+          "evidence": ".push on global modVar",
+          "kind": "global.mutation",
+          "line": 25,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:25:10:i8",
+      "inherited": [],
+      "line": 25,
+      "max_class": 6,
+      "own_score": 32.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 32.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 25,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "i8"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".push on global exported",
+          "kind": "global.mutation",
+          "line": 24,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 35,
+          "evidence": "write to global ExpCls.n",
+          "kind": "global.mutation",
+          "line": 24,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 58,
+          "evidence": "write to global expFn.n",
+          "kind": "global.mutation",
+          "line": 24,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:24:10:i7",
+      "inherited": [],
+      "line": 24,
+      "max_class": 6,
+      "own_score": 26.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 26.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 24,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "i7"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".push on global named",
+          "kind": "global.mutation",
+          "line": 20,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 32,
+          "evidence": ".push on global renamed",
+          "kind": "global.mutation",
+          "line": 20,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:17",
+          "specifier": "nmod"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:32",
+          "specifier": "nmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:10:i3",
+      "inherited": [],
+      "line": 20,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 21.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i3"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 30,
+          "evidence": "write to global window.x",
+          "kind": "global.mutation",
+          "line": 4,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 53,
+          "evidence": ".push on global globalThis.arr",
+          "kind": "global.mutation",
+          "line": 4,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:4:10:d2_window_write",
+      "inherited": [],
+      "line": 4,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 19.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 4,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "d2_window_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "write to global TopE.B",
+          "kind": "global.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "write to global TopN.v",
+          "kind": "global.mutation",
+          "line": 7,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 19.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 1,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 1,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": "write to global En.B",
+          "kind": "global.mutation",
+          "line": 26,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 36,
+          "evidence": "write to global Nsp.v",
+          "kind": "global.mutation",
+          "line": 26,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:26:10:i9",
+      "inherited": [],
+      "line": 26,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 19.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 26,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "i9"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": "write to global fs.patched",
+          "kind": "global.mutation",
+          "line": 3,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 33,
+          "evidence": "write to global cache.k",
+          "kind": "global.mutation",
+          "line": 3,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js:3:10:j1",
+      "inherited": [],
+      "line": 3,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js",
+      "propagated_max_class": 6,
+      "propagated_score": 19.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "j1"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 35,
+          "evidence": "process.env.X",
+          "kind": "env.read",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 6,
+          "col": 35,
+          "evidence": "write to global process.env.X",
+          "kind": "global.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:6:10:d4_process_env_write",
+      "inherited": [],
+      "line": 6,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d4_process_env_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 57,
+          "evidence": ".push on local dflt",
+          "kind": "local.mutation",
+          "line": 16,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 80,
+          "evidence": ".set on global dflt",
+          "kind": "global.mutation",
+          "line": 16,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:57",
+          "specifier": "dmod"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:80",
+          "specifier": "dmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:10:b7e_if_leak",
+      "inherited": [],
+      "line": 16,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7e_if_leak"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "useState(…)",
+          "kind": "state.transition",
+          "line": 29,
+          "subreason": "useState",
+          "tier": "heuristic",
+          "weight": 1
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "discount": "phase:event — conditional on interaction",
+          "discounted_to": 6,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 32,
+          "subreason": "phase:event",
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx:29:31",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx:28:10:CallbackParent",
+      "inherited": [],
+      "line": 28,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx",
+      "propagated_max_class": 6,
+      "propagated_score": 14.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "CallbackParent"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".set on global dflt",
+          "kind": "global.mutation",
+          "line": 19,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:19:17",
+          "specifier": "dmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:19:10:i2",
+      "inherited": [],
+      "line": 19,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i2"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".set on global req",
+          "kind": "global.mutation",
+          "line": 22,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:22:17",
+          "specifier": "rmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:22:10:i5",
+      "inherited": [],
+      "line": 22,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i5"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 58,
+          "evidence": ".push on global named",
+          "kind": "global.mutation",
+          "line": 17,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:17:58",
+          "specifier": "nmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:17:10:b7f_named_leak",
+      "inherited": [],
+      "line": 17,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7f_named_leak"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 1,
+          "evidence": "write to global F.prototype.x",
+          "kind": "global.mutation",
+          "line": 3,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 1,
+          "col": 1,
+          "evidence": "write to local cache.k",
+          "kind": "local.mutation",
+          "line": 4,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js",
+      "propagated_max_class": 6,
+      "propagated_score": 13.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 62,
+          "evidence": ".set on local CACHE",
+          "kind": "local.mutation",
+          "line": 12,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 81,
+          "evidence": ".set on global CACHE",
+          "kind": "global.mutation",
+          "line": 12,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:12:10:b7_block_leak_module",
+      "inherited": [],
+      "line": 12,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7_block_leak_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 56,
+          "evidence": ".push on local CACHE",
+          "kind": "local.mutation",
+          "line": 14,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 73,
+          "evidence": ".set on global CACHE",
+          "kind": "global.mutation",
+          "line": 14,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:14:10:b7c_for_of_leak",
+      "inherited": [],
+      "line": 14,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7c_for_of_leak"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 79,
+          "evidence": ".push on local seed",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 93,
+          "evidence": ".set on global Reg.items",
+          "kind": "global.mutation",
+          "line": 3,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/static_block.ts:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/static_block.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 30,
+          "evidence": "write to global globalThis.z",
+          "kind": "global.mutation",
+          "line": 19,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:19:10:viaGlobal",
+      "inherited": [],
+      "line": 19,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 19,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "viaGlobal"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 35,
+          "evidence": "write to global someUndeclaredThing.x",
+          "kind": "global.mutation",
+          "line": 10,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:10:10:d8_unknown_free_name",
+      "inherited": [],
+      "line": 10,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 10,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "d8_unknown_free_name"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "discount": "phase:event — conditional on interaction",
+          "discounted_to": 6,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 25,
+          "subreason": "phase:event",
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx:23:10:AttributionClick",
+      "inherited": [],
+      "line": 23,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "AttributionClick"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 29,
+          "discount": "phase:event — conditional on interaction",
+          "discounted_to": 6,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 34,
+          "subreason": "phase:event",
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:33:10:FetchingComponent",
+      "inherited": [],
+      "line": 33,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "FetchingComponent"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 33,
+          "discount": "phase:event — conditional on interaction",
+          "discounted_to": 6,
+          "evidence": "fetch(…)",
+          "kind": "net.fs.db",
+          "line": 35,
+          "subreason": "phase:event",
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:34:10:EventPhase",
+      "inherited": [],
+      "line": 34,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "EventPhase"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 33,
+          "evidence": "write to global counter",
+          "kind": "global.mutation",
+          "line": 10,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:10:10:viaModuleVar",
+      "inherited": [],
+      "line": 10,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "viaModuleVar"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 32,
+          "evidence": "write to global document.title",
+          "kind": "global.mutation",
+          "line": 5,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts:5:10:d3_document_write",
+      "inherited": [],
+      "line": 5,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_document_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 19,
+          "evidence": ".set on global CACHE",
+          "kind": "global.mutation",
+          "line": 12,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:12:10:c7_f",
+      "inherited": [],
+      "line": 12,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c7_f"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".push on global eq",
+          "kind": "global.mutation",
+          "line": 21,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:21:10:i4",
+      "inherited": [],
+      "line": 21,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i4"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 17,
+          "evidence": ".push on global destr",
+          "kind": "global.mutation",
+          "line": 23,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:23:10:i6",
+      "inherited": [],
+      "line": 23,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i6"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 18,
+          "evidence": ".push on global blockVar",
+          "kind": "global.mutation",
+          "line": 27,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:27:10:i10",
+      "inherited": [],
+      "line": 27,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i10"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 42,
+          "evidence": "write to global Store.inst",
+          "kind": "global.mutation",
+          "line": 4,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_default.ts:4:3:Store.get",
+      "inherited": [],
+      "line": 4,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_default.ts",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Store.get"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 32,
+          "evidence": "update global counter.n",
+          "kind": "global.mutation",
+          "line": 2,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_var.js:2:18:<fn@L2C18>",
+      "inherited": [],
+      "line": 2,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_var.js",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<fn@L2C18>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 51,
+          "evidence": "write to param el.innerHTML",
+          "kind": "param.mutation",
+          "line": 4,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:4:10:html",
+      "inherited": [],
+      "line": 4,
+      "max_class": 5,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 5,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 51,
+          "evidence": ".innerHTML =",
+          "kind": "html.injection",
+          "line": 4,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "heuristic",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "html"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 35,
+          "evidence": "process.env.X",
+          "kind": "env.read",
+          "line": 2,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 3,
+          "col": 35,
+          "evidence": "write to captured process.env.X",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 2,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts:2:10:d4_process_env_write",
+      "inherited": [],
+      "line": 2,
+      "max_class": 4,
+      "own_score": 6.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts",
+      "propagated_max_class": 4,
+      "propagated_score": 6.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d4_process_env_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:3:10:proto",
+      "inherited": [],
+      "line": 3,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 4,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 35,
+          "evidence": "Object.setPrototypeOf(…)",
+          "kind": "proto.pollution",
+          "line": 3,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "path",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "proto"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 84,
+          "evidence": ".push on param q",
+          "kind": "param.mutation",
+          "line": 8,
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 3,
+          "col": 95,
+          "evidence": ".push on param r",
+          "kind": "param.mutation",
+          "line": 8,
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 3,
+          "col": 106,
+          "evidence": ".push on param s",
+          "kind": "param.mutation",
+          "line": 8,
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 3,
+          "col": 117,
+          "evidence": ".push on param rest",
+          "kind": "param.mutation",
+          "line": 8,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:8:10:a4b_destructured",
+      "inherited": [],
+      "line": 8,
+      "max_class": 3,
+      "own_score": 7.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 7.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 8,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "a4b_destructured"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 47,
+          "evidence": "write to ref cell r.current",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 6,
+          "subreason": "ref-cell-write",
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 3,
+          "col": 21,
+          "evidence": "write to ref cell r.current",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 7,
+          "subreason": "ref-cell-write",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:5:13",
+          "specifier": "react"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:6:3",
+          "specifier": "react"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:7:3",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:4:17:Comp",
+      "inherited": [],
+      "line": 4,
+      "max_class": 3,
+      "own_score": 4.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx",
+      "propagated_max_class": 3,
+      "propagated_score": 7.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Comp"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 3,
+          "evidence": "write to ref cell cache.current",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 27,
+          "subreason": "ref-cell-write",
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "useState(…)",
+          "kind": "state.transition",
+          "line": 23,
+          "subreason": "useState",
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:23:29",
+          "specifier": "react"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:24:17",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:22:10:StateOnly",
+      "inherited": [],
+      "line": 22,
+      "max_class": 3,
+      "own_score": 3.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx",
+      "propagated_max_class": 3,
+      "propagated_score": 5.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "StateOnly"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 3,
+          "evidence": "write to ref cell inputRef.current",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 17,
+          "subreason": "ref-cell-write",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/uncontrolled_cell.tsx:13:20",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/uncontrolled_cell.tsx:12:10:UncontrolledCell",
+      "inherited": [],
+      "line": 12,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/uncontrolled_cell.tsx",
+      "propagated_max_class": 3,
+      "propagated_score": 4.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "UncontrolledCell"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 80,
+          "evidence": ".push on captured NS",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 7,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:7:80",
+          "specifier": "nsmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:7:72:<arrow@L7C72>",
+      "inherited": [],
+      "line": 7,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 4.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L7C72>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 74,
+          "evidence": ".push on captured named",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 8,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:8:74",
+          "specifier": "nmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:8:66:<arrow@L8C66>",
+      "inherited": [],
+      "line": 8,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 4.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L8C66>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 43,
+          "evidence": ".push on param NS",
+          "kind": "param.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:6:43",
+          "specifier": "nsmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:6:10:b1_param_shadows_ns",
+      "inherited": [],
+      "line": 6,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 4.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b1_param_shadows_ns"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 63,
+          "evidence": "write to captured navigator.foo",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 4,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts:4:10:d9_navigator",
+      "inherited": [],
+      "line": 4,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 4,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "d9_navigator"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 38,
+          "evidence": "write to param p",
+          "kind": "param.mutation",
+          "line": 2,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:2:10:p1_param_reassign",
+      "inherited": [],
+      "line": 2,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 2,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "p1_param_reassign"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:10:10:c6_nested_fn_captures",
+      "inherited": [
+        {
+          "class": 3,
+          "from": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:10:55:inner",
+          "kind": "hidden.mutation",
+          "via": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:10:10:c6_nested_fn_captures → crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:10:55:inner"
+        }
+      ],
+      "line": 10,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c6_nested_fn_captures"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 28,
+          "evidence": "write to captured acc",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 15,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:15:12:inner",
+      "inherited": [],
+      "line": 15,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "inner"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 43,
+          "evidence": "write to this field this.v",
+          "kind": "this.mutation",
+          "line": 18,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:18:20:Box.set",
+      "inherited": [],
+      "line": 18,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Box.set"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 54,
+          "evidence": "delete on param o.x",
+          "kind": "param.mutation",
+          "line": 22,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:22:10:delParam",
+      "inherited": [],
+      "line": 22,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "delParam"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 41,
+          "evidence": ".push on param xs",
+          "kind": "param.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:6:10:mutParam",
+      "inherited": [],
+      "line": 6,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "mutParam"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 32,
+          "evidence": "write to captured document.title",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 1,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts:1:10:d3_document_write",
+      "inherited": [],
+      "line": 1,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_document_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 35,
+          "evidence": "write to captured someUndeclaredThing.x",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 3,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts:3:10:d8_unknown_free_name",
+      "inherited": [],
+      "line": 3,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/ambient2.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d8_unknown_free_name"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 65,
+          "evidence": ".push on captured out",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 10,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:10:55:inner",
+      "inherited": [],
+      "line": 10,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "inner"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 49,
+          "evidence": "update captured n",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 13,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:13:41:<arrow@L13C41>",
+      "inherited": [],
+      "line": 13,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L13C41>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 87,
+          "evidence": ".push on captured CACHE",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 5,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:5:79:<arrow@L5C79>",
+      "inherited": [],
+      "line": 5,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L5C79>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 74,
+          "evidence": ".push on captured CACHE",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 6,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:6:66:<arrow@L6C66>",
+      "inherited": [],
+      "line": 6,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L6C66>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 51,
+          "evidence": "write to param x.seen",
+          "kind": "param.mutation",
+          "line": 16,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:16:42:<arrow@L16C42>",
+      "inherited": [],
+      "line": 16,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L16C42>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 84,
+          "evidence": ".push on captured acc",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 17,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:17:75:<arrow@L17C75>",
+      "inherited": [],
+      "line": 17,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L17C75>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 71,
+          "evidence": ".push on captured out",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 18,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:18:62:<arrow@L18C62>",
+      "inherited": [],
+      "line": 18,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L18C62>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 37,
+          "evidence": "write to this field this.n",
+          "kind": "this.mutation",
+          "line": 20,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:20:29:<arrow@L20C29>",
+      "inherited": [],
+      "line": 20,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L20C29>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 31,
+          "evidence": ".push on param p",
+          "kind": "param.mutation",
+          "line": 7,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:7:10:a4_param",
+      "inherited": [],
+      "line": 7,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a4_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 27,
+          "evidence": "write to captured arguments[…]",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 3,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:3:10:p2_arguments",
+      "inherited": [],
+      "line": 3,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "p2_arguments"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 65,
+          "evidence": "write to param opts.x",
+          "kind": "param.mutation",
+          "line": 5,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js:5:10:m1_var_redeclares_param",
+      "inherited": [],
+      "line": 5,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "m1_var_redeclares_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 63,
+          "evidence": "write to param jaws.canvas",
+          "kind": "param.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js:6:45:<fn@L6C45>",
+      "inherited": [],
+      "line": 6,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<fn@L6C45>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 31,
+          "evidence": "write to param jaws.canvas",
+          "kind": "param.mutation",
+          "line": 1,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc3.js:1:13:<fn@L1C13>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc3.js",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<fn@L1C13>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 1,
+          "evidence": "write to captured module.exports",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 2,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_var.js:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/module_scope_var.js",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 70,
+          "discount": "contained by typed boundary (coverage 1/2)",
+          "discounted_to": 0,
+          "evidence": ".push on local out",
+          "kind": "local.mutation",
+          "line": 15,
+          "tier": "exact",
+          "weight": 0
+        },
+        {
+          "class": 3,
+          "col": 85,
+          "evidence": ".push on param out",
+          "kind": "param.mutation",
+          "line": 15,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:15:10:b7d_block_leak_param",
+      "inherited": [],
+      "line": 15,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7d_block_leak_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 71,
+          "evidence": ".push on param CACHE",
+          "kind": "param.mutation",
+          "line": 21,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:21:58:<arrow@L21C58>",
+      "inherited": [],
+      "line": 21,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L21C58>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 58,
+          "evidence": ".set on param CACHE",
+          "kind": "param.mutation",
+          "line": 8,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:8:10:b3_param_shadows_module",
+      "inherited": [],
+      "line": 8,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b3_param_shadows_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:4:58",
+          "specifier": "node:fs"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:4:10:k2_param_shadows_ns_fs_import",
+      "inherited": [],
+      "line": 4,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 4,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "k2_param_shadows_ns_fs_import"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 36,
+          "evidence": "write to local E.B",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 88,
+          "evidence": "write to local N.v",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts:3:10:en_in_fn",
+      "inherited": [],
+      "line": 3,
+      "max_class": 3,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 3,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/fn_enum.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "en_in_fn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 54,
+          "evidence": "write to local w.y",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 31,
+          "evidence": "write to local K.x",
+          "kind": "local.mutation",
+          "line": 4,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/namespace_nested.ts:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 3,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/namespace_nested.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.5,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 1,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 1,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/namespace_nested.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 66,
+          "evidence": ".push on local a",
+          "kind": "local.mutation",
+          "line": 4,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts:4:10:poisoned",
+      "inherited": [],
+      "line": 4,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 4,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "poisoned"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 42,
+          "evidence": "write to local K.count",
+          "kind": "local.mutation",
+          "line": 15,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:15:10:a7_class_in_body",
+      "inherited": [],
+      "line": 15,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 15,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "a7_class_in_body"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 59,
+          "evidence": "write to local self.n",
+          "kind": "local.mutation",
+          "line": 19,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:19:41:self",
+      "inherited": [],
+      "line": 19,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 41,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 19,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "self"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 33,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 10,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:10:10:b6_var_after_write",
+      "inherited": [],
+      "line": 10,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 10,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "b6_var_after_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 61,
+          "evidence": "write to local CACHE.n",
+          "kind": "local.mutation",
+          "line": 20,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:20:10:b11_fn_decl_shadows_module",
+      "inherited": [],
+      "line": 20,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 20,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "b11_fn_decl_shadows_module"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [
+        {
+          "class": 1,
+          "col": 66,
+          "evidence": "write to local m.patched",
+          "kind": "local.mutation",
+          "line": 29,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:29:16:i12_dynamic",
+      "inherited": [],
+      "line": 29,
+      "max_class": 3,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 16,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 29,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "i12_dynamic"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:5:10:nonNull",
+      "inherited": [],
+      "line": 5,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 53,
+          "evidence": "x! (non-null assertion)",
+          "kind": "type.escape",
+          "line": 5,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "exact",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "nonNull"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/risk.ts:6:10:pureAsAny",
+      "inherited": [],
+      "line": 6,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 6,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/risk.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "pureAsAny"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:14:10:a6d_for_of_bare_target",
+      "inherited": [],
+      "line": 14,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 14,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "a6d_for_of_bare_target"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/worked.ts:15:10:risky",
+      "inherited": [],
+      "line": 15,
+      "max_class": 3,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/worked.ts",
+      "propagated_max_class": 3,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": "any in signature or body",
+          "kind": "type.escape",
+          "line": 15,
+          "path": "crates/fxrank-lang-ts/tests/fixtures/worked.ts",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "risk_weight": 3,
+      "root": false,
+      "symbol": "risky"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 56,
+          "evidence": ".push on local NS",
+          "kind": "local.mutation",
+          "line": 13,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:56",
+          "specifier": "nsmod"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:70",
+          "specifier": "nsmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:10:b7b_block_leak_ns",
+      "inherited": [],
+      "line": 13,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 2,
+      "propagated_score": 3.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b7b_block_leak_ns"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 56,
+          "evidence": ".push on local NS",
+          "kind": "local.mutation",
+          "line": 7,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:7:56",
+          "specifier": "nsmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:7:10:b2_local_shadows_ns",
+      "inherited": [],
+      "line": 7,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 2,
+      "propagated_score": 2.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b2_local_shadows_ns"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 9,
+          "evidence": "useState(…)",
+          "kind": "state.transition",
+          "line": 13,
+          "subreason": "useState",
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/react/counter.tsx:13:29",
+          "specifier": "react"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/counter.tsx:12:10:Counter",
+      "inherited": [],
+      "line": 12,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/counter.tsx",
+      "propagated_max_class": 2,
+      "propagated_score": 2.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Counter"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:18:17",
+          "specifier": "nsmod"
+        }
+      ],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:18:10:i1",
+      "inherited": [],
+      "line": 18,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i1"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 1,
+          "evidence": "write to local modLet",
+          "kind": "local.mutation",
+          "line": 30,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 1,
+          "evidence": ".push on local modVar",
+          "kind": "local.mutation",
+          "line": 31,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 1,
+          "evidence": ".push on local exported",
+          "kind": "local.mutation",
+          "line": 32,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:1:1:<module>",
+      "inherited": [],
+      "line": 1,
+      "max_class": 1,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<module>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 49,
+          "evidence": ".push on local ys",
+          "kind": "local.mutation",
+          "line": 2,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 72,
+          "evidence": "update local n",
+          "kind": "local.mutation",
+          "line": 2,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:2:10:a1_let_const",
+      "inherited": [],
+      "line": 2,
+      "max_class": 1,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a1_let_const"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 38,
+          "evidence": ".push on local a",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts:3:10:untyped",
+      "inherited": [],
+      "line": 3,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "untyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 68,
+          "evidence": "write to local err.seen",
+          "kind": "local.mutation",
+          "line": 10,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:10:10:a5b_catch_destructured",
+      "inherited": [],
+      "line": 10,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a5b_catch_destructured"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 46,
+          "evidence": "write to local x.seen",
+          "kind": "local.mutation",
+          "line": 11,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:11:10:a6_for_of",
+      "inherited": [],
+      "line": 11,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a6_for_of"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 81,
+          "evidence": "update local i",
+          "kind": "local.mutation",
+          "line": 12,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:12:10:a6b_for_in",
+      "inherited": [],
+      "line": 12,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a6b_for_in"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 55,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 13,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:13:10:a6c_for_of_let_write",
+      "inherited": [],
+      "line": 13,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a6c_for_of_let_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 33,
+          "evidence": "write to local n",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:3:10:a2_var_before_decl",
+      "inherited": [],
+      "line": 3,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a2_var_before_decl"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 73,
+          "evidence": ".push on local ys",
+          "kind": "local.mutation",
+          "line": 4,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:4:10:a2b_var_in_block_used_after",
+      "inherited": [],
+      "line": 4,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a2b_var_in_block_used_after"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 49,
+          "evidence": "write to local h.count",
+          "kind": "local.mutation",
+          "line": 5,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:5:10:a3_fn_decl_in_body",
+      "inherited": [],
+      "line": 5,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a3_fn_decl_in_body"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 38,
+          "evidence": "write to local h.count",
+          "kind": "local.mutation",
+          "line": 6,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:6:10:a3b_fn_decl_used_before",
+      "inherited": [],
+      "line": 6,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a3b_fn_decl_used_before"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 48,
+          "evidence": "write to local e.seen",
+          "kind": "local.mutation",
+          "line": 9,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:9:10:a5_catch",
+      "inherited": [],
+      "line": 9,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a5_catch"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 58,
+          "evidence": "write to local fs.patched",
+          "kind": "local.mutation",
+          "line": 28,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:28:10:i11_local_require",
+      "inherited": [],
+      "line": 28,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "i11_local_require"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 17,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 4,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js:4:10:j2",
+      "inherited": [],
+      "line": 4,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "j2"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 43,
+          "evidence": ".push on local y",
+          "kind": "local.mutation",
+          "line": 5,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js:5:10:j3",
+      "inherited": [],
+      "line": 5,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports_js.js",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "j3"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 35,
+          "evidence": ".set on local CACHE",
+          "kind": "local.mutation",
+          "line": 11,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:11:10:b6b_var_after_method",
+      "inherited": [],
+      "line": 11,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b6b_var_after_method"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 31,
+          "evidence": ".set on local CACHE",
+          "kind": "local.mutation",
+          "line": 18,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:18:10:b9_tdz_let_after",
+      "inherited": [],
+      "line": 18,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b9_tdz_let_after"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 68,
+          "evidence": ".push on local CACHE",
+          "kind": "local.mutation",
+          "line": 19,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:19:10:b10_catch_shadows_module",
+      "inherited": [],
+      "line": 19,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b10_catch_shadows_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 71,
+          "evidence": ".set on local CACHE",
+          "kind": "local.mutation",
+          "line": 9,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:9:10:b4_block_local_shadows_module",
+      "inherited": [],
+      "line": 9,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b4_block_local_shadows_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 63,
+          "evidence": ".push on local l",
+          "kind": "local.mutation",
+          "line": 2,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/static_block.ts:2:10:sb_in_fn",
+      "inherited": [],
+      "line": 2,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/static_block.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "sb_in_fn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 3,
+          "evidence": ".push on local acc",
+          "kind": "local.mutation",
+          "line": 12,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/worked.ts:10:10:buildUntyped",
+      "inherited": [],
+      "line": 10,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/worked.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "buildUntyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 41,
+          "evidence": "write to ctor this this.x",
+          "kind": "local.mutation",
+          "line": 20,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:20:25:WithCtor.constructor",
+      "inherited": [],
+      "line": 20,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "WithCtor.constructor"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 71,
+          "discount": "contained by fully-typed boundary (coverage 2/2)",
+          "discounted_to": 0,
+          "evidence": ".push on local a",
+          "kind": "local.mutation",
+          "line": 1,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts:1:10:fullyTyped",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fullyTyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 62,
+          "discount": "contained by typed boundary (coverage 1/2)",
+          "discounted_to": 0,
+          "evidence": ".push on local a",
+          "kind": "local.mutation",
+          "line": 2,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts:2:10:partlyTyped",
+      "inherited": [],
+      "line": 2,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/coverage.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "partlyTyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:1:10:topLevel",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "topLevel"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:2:20:arrowConst",
+      "inherited": [],
+      "line": 2,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "arrowConst"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:3:11:C.method",
+      "inherited": [],
+      "line": 3,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "C.method"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:3:29:C.get g",
+      "inherited": [],
+      "line": 3,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "C.get g"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:4:17:exported",
+      "inherited": [],
+      "line": 4,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "exported"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:5:9:<arrow@L5C9>",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<arrow@L5C9>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:6:11:D.get v",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "D.get v"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/functions.ts:6:41:D.set v",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/functions.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "D.set v"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:13:10:viaEnclosing",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "viaEnclosing"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 3,
+          "discount": "contained by fully-typed boundary (coverage 1/1)",
+          "discounted_to": 0,
+          "evidence": ".push on local acc",
+          "kind": "local.mutation",
+          "line": 3,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:1:10:buildLocal",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "buildLocal"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 73,
+          "discount": "contained by fully-typed boundary (coverage 1/1)",
+          "discounted_to": 0,
+          "evidence": "delete on local o.a",
+          "kind": "local.mutation",
+          "line": 21,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts:21:10:delLocal",
+      "inherited": [],
+      "line": 21,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/mutation.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "delLocal"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx:23:10:CallbackChild",
+      "inherited": [],
+      "line": 23,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "CallbackChild"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:56:readFileSync",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "readFileSync"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:6:50:fetch",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fetch"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:11:10:c7_g",
+      "inherited": [],
+      "line": 11,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c7_g"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:13:10:c8_outer",
+      "inherited": [],
+      "line": 13,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c8_outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:5:10:c1_outer_local_named_like_module",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c1_outer_local_named_like_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:6:10:c2_outer_param_named_like_module",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c2_outer_param_named_like_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:7:10:c3_outer_local_named_like_ns",
+      "inherited": [],
+      "line": 7,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c3_outer_local_named_like_ns"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:8:10:c4_outer_param_named_like_import",
+      "inherited": [],
+      "line": 8,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c4_outer_param_named_like_import"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:9:10:c5_outer_local_named_like_storage",
+      "inherited": [],
+      "line": 9,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c5_outer_local_named_like_storage"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:16:10:a8_closure_param",
+      "inherited": [],
+      "line": 16,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a8_closure_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:17:10:a8b_closure_captures_local",
+      "inherited": [],
+      "line": 17,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a8b_closure_captures_local"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:18:10:a8c_closure_captures_param",
+      "inherited": [],
+      "line": 18,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a8c_closure_captures_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:19:10:a8d_fn_expr_name",
+      "inherited": [],
+      "line": 19,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "a8d_fn_expr_name"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:20:12:A9.m",
+      "inherited": [],
+      "line": 20,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "A9.m"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:5:42:h",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "h"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts:6:60:h",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/forms.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "h"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:11:10:modFn",
+      "inherited": [],
+      "line": 11,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "modFn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:9:17:expFn",
+      "inherited": [],
+      "line": 9,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "expFn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js:2:10:F",
+      "inherited": [],
+      "line": 2,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "F"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js:6:10:m2_iife_module",
+      "inherited": [],
+      "line": 6,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/misc2.js",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "m2_iife_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:20:50:CACHE",
+      "inherited": [],
+      "line": 20,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "CACHE"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:21:10:b12_closure_param_shadows_module",
+      "inherited": [],
+      "line": 21,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "b12_closure_param_shadows_module"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 23,
+          "discount": "contained by fully-typed boundary (coverage 2/2)",
+          "discounted_to": 0,
+          "evidence": ".push on local acc",
+          "kind": "local.mutation",
+          "line": 7,
+          "tier": "exact",
+          "weight": 0
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-ts/tests/fixtures/worked.ts:5:10:buildTyped",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-ts/tests/fixtures/worked.ts",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "buildTyped"
+    }
+  ],
+  "scope": {
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:19:17",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:57",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:80",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:8:74",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:17",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:32",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:17:58",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:3:89",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:4:58",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:102",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:74",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:7:80",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:18:17",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:56",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:70",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:6:43",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:7:56",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx:33:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx:29:31",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:23:29",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:24:17",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/counter.tsx:13:29",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:13:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:17:18",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:21:14",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:27:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/uncontrolled_cell.tsx:13:20",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:5:13",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:6:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:7:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:22:17",
+        "specifier": "rmod"
+      }
+    ],
+    "files": 30,
+    "functions": 161,
+    "input": "crates/fxrank-lang-ts/tests/fixtures/",
+    "parsed": 30,
+    "risk_features": [],
+    "skipped_excluded": 0,
+    "skipped_tests": 0
+  },
+  "summary": {
+    "confidence": 0.6,
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:19:17",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:57",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:16:80",
+        "specifier": "dmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:8:74",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:17",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:20:32",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:17:58",
+        "specifier": "nmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:3:89",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:4:58",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:102",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/calls.ts:5:74",
+        "specifier": "node:fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/closure.ts:7:80",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:18:17",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:56",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:13:70",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:6:43",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/shadow.ts:7:56",
+        "specifier": "nsmod"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/attribution.tsx:33:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/consumer_responsibility.tsx:29:31",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:23:29",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/containment.tsx:24:17",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/counter.tsx:13:29",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:13:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/effects.tsx:17:18",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:21:14",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/phase.tsx:27:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/react/uncontrolled_cell.tsx:13:20",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:5:13",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:6:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/misc.tsx:7:3",
+        "specifier": "react"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-ts/tests/fixtures/scope/imports.ts:22:17",
+        "specifier": "rmod"
+      }
+    ],
+    "max_class": 7,
+    "own_score": 42.0,
+    "propagated_max_class": 7,
+    "propagated_score": 42.0,
+    "risk_weight": 21
+  }
+}

@@ -1,0 +1,5271 @@
+---
+source: crates/fxrank-cli/tests/dogfood_snapshots.rs
+expression: pretty
+---
+{
+  "diagnostics": [],
+  "hotspots": [
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 57,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 58,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "write!",
+          "kind": "net.fs.db",
+          "line": 57,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "writeln!",
+          "kind": "net.fs.db",
+          "line": 58,
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:55:8:write_macros",
+      "inherited": [],
+      "line": 55,
+      "max_class": 7,
+      "own_score": 36.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 36.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "write_macros"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 12,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "std::fs::write",
+          "kind": "net.fs.db",
+          "line": 12,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 5,
+          "col": 14,
+          "evidence": "std::time::Instant::now",
+          "kind": "time.read",
+          "line": 13,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut user",
+          "kind": "param.mutation",
+          "line": 14,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:12:5",
+          "specifier": "std::fs::write"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:13:14",
+          "specifier": "std::time::Instant::now"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:11:4:save_user",
+      "inherited": [],
+      "line": 11,
+      "max_class": 7,
+      "own_score": 28.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 30.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "save_user"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 29,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "std::fs::write",
+          "kind": "net.fs.db",
+          "line": 29,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:29:5",
+          "specifier": "std::fs::write"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:28:4:one_io",
+      "inherited": [],
+      "line": 28,
+      "max_class": 7,
+      "own_score": 23.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 24.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "one_io"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "std::fs::write",
+          "kind": "net.fs.db",
+          "line": 23,
+          "tier": "path",
+          "weight": 21
+        },
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut u",
+          "kind": "param.mutation",
+          "line": 24,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:23:5",
+          "specifier": "std::fs::write"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:22:4:save",
+      "inherited": [],
+      "line": 22,
+      "max_class": 7,
+      "own_score": 21.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "save"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 13,
+          "evidence": "fs::write",
+          "kind": "net.fs.db",
+          "line": 9,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:9:13",
+          "specifier": "std::fs"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:8:4:fs_write",
+      "inherited": [],
+      "line": 8,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fs_write"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 37,
+          "evidence": "std::fs::read",
+          "kind": "net.fs.db",
+          "line": 18,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:18:37",
+          "specifier": "std::fs::read"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:18:8:P::prod_method",
+      "inherited": [],
+      "line": 18,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "P::prod_method"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 40,
+          "evidence": "std::fs::read",
+          "kind": "net.fs.db",
+          "line": 1,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:1:40",
+          "specifier": "std::fs::read"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:1:4:prod",
+      "inherited": [],
+      "line": 1,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "prod"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 7,
+          "col": 38,
+          "evidence": "std::fs::read",
+          "kind": "net.fs.db",
+          "line": 27,
+          "tier": "path",
+          "weight": 21
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:27:38",
+          "specifier": "std::fs::read"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:27:8:Tr::prod_default",
+      "inherited": [],
+      "line": 27,
+      "max_class": 7,
+      "own_score": 21.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Tr::prod_default"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 7,
+          "col": 13,
+          "evidence": ".write_all",
+          "kind": "net.fs.db",
+          "line": 52,
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 2,
+          "col": 13,
+          "evidence": ".load",
+          "kind": "ambient.read",
+          "line": 53,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:51:4:io_and_atomic",
+      "inherited": [],
+      "line": 51,
+      "max_class": 7,
+      "own_score": 22.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 22.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "io_and_atomic"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 3,
+          "evidence": "write to &mut p",
+          "kind": "param.mutation",
+          "line": 63,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:61:4:w_unsafe",
+      "inherited": [],
+      "line": 61,
+      "max_class": 7,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 62,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 9,
+          "evidence": "*<expr> inside unsafe",
+          "kind": "raw.ptr.deref",
+          "line": 63,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "w_unsafe"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 3,
+          "evidence": "write to &mut p",
+          "kind": "param.mutation",
+          "line": 79,
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:77:4:unsafe_cancel",
+      "inherited": [],
+      "line": 77,
+      "max_class": 7,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 78,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 9,
+          "evidence": "*<expr> inside unsafe",
+          "kind": "raw.ptr.deref",
+          "line": 79,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "unsafe_cancel"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:21:14",
+          "specifier": "std::mem::transmute"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:20:8:transmute_example",
+      "inherited": [],
+      "line": 20,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 21,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 14,
+          "evidence": "std::mem::transmute",
+          "kind": "transmute",
+          "line": 21,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "transmute_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:43:42",
+          "specifier": "std::mem::MaybeUninit::uninit"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:42:8:maybe_uninit_example",
+      "inherited": [],
+      "line": 42,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 7,
+          "col": 42,
+          "evidence": "std::mem::MaybeUninit::uninit",
+          "kind": "maybe.uninit",
+          "line": 43,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "maybe_uninit_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:97:9",
+          "specifier": "std::ptr::write_volatile"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:94:8:write_volatile_example",
+      "inherited": [],
+      "line": 94,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 96,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 9,
+          "evidence": "std::ptr::write_volatile",
+          "kind": "raw.ptr.op",
+          "line": 97,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "write_volatile_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.4,
+      "effects": [
+        {
+          "class": 2,
+          "col": 9,
+          "evidence": "std::arch::asm!",
+          "kind": "unknown.macro",
+          "line": 50,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:48:8:asm_example",
+      "inherited": [],
+      "line": 48,
+      "max_class": 7,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 49,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 9,
+          "evidence": "std::arch::asm!",
+          "kind": "asm",
+          "line": 50,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "asm_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:26:8:raw_ptr_deref_example",
+      "inherited": [],
+      "line": 26,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 29,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 18,
+          "evidence": "*<expr> inside unsafe",
+          "kind": "raw.ptr.deref",
+          "line": 30,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "raw_ptr_deref_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:36:8:get_unchecked_example",
+      "inherited": [],
+      "line": 36,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 37,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 14,
+          "evidence": "*<expr> inside unsafe",
+          "kind": "raw.ptr.deref",
+          "line": 37,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "heuristic",
+          "weight": 21
+        },
+        {
+          "class": 7,
+          "col": 15,
+          "evidence": ".get_unchecked",
+          "kind": "get.unchecked",
+          "line": 37,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "get_unchecked_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs:10:15:deref_in_unsafe_fn",
+      "inherited": [],
+      "line": 10,
+      "max_class": 7,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+      "propagated_max_class": 7,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe fn",
+          "kind": "unsafe.fn",
+          "line": 10,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+          "tier": "exact",
+          "weight": 8
+        },
+        {
+          "class": 7,
+          "col": 5,
+          "evidence": "*<expr> inside unsafe",
+          "kind": "raw.ptr.deref",
+          "line": 11,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+          "tier": "heuristic",
+          "weight": 21
+        }
+      ],
+      "risk_weight": 21,
+      "root": false,
+      "symbol": "deref_in_unsafe_fn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 34,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 127,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 65,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 127,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 128,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 34,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 127,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 65,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 127,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 128,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:126:4:d2_arm",
+      "inherited": [],
+      "line": 126,
+      "max_class": 6,
+      "own_score": 23.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 23.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_arm"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 34,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 142,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 60,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 142,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 143,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 34,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 142,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 60,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 142,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 143,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:141:4:d2_if_let_else",
+      "inherited": [],
+      "line": 141,
+      "max_class": 6,
+      "own_score": 23.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 23.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_if_let_else"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 9,
+          "evidence": "interior write to global MOD_HITS via .store",
+          "kind": "global.mutation",
+          "line": 203,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 6,
+          "col": 18,
+          "evidence": "write to global MOD_BUF",
+          "kind": "global.mutation",
+          "line": 204,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:202:8:d4_mod_static",
+      "inherited": [],
+      "line": 202,
+      "max_class": 6,
+      "own_score": 19.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 19.5,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 9,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 204,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "d4_mod_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "std::thread::spawn",
+          "kind": "concurrency",
+          "line": 46,
+          "tier": "path",
+          "weight": 13
+        },
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "rand::random",
+          "kind": "random",
+          "line": 47,
+          "tier": "path",
+          "weight": 8
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:47:13",
+          "specifier": "rand::random"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:46:5",
+          "specifier": "std::thread::spawn"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:45:4:spawn_and_random",
+      "inherited": [],
+      "line": 45,
+      "max_class": 6,
+      "own_score": 17.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 19.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "spawn_and_random"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 4,
+          "col": 13,
+          "evidence": "std::env::var",
+          "kind": "env.read",
+          "line": 20,
+          "tier": "path",
+          "weight": 5
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "std::env::set_var",
+          "kind": "env.write",
+          "line": 21,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:21:5",
+          "specifier": "std::env::set_var"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:20:13",
+          "specifier": "std::env::var"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:19:4:env_calls",
+      "inherited": [],
+      "line": 19,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 17.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "env_calls"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 28,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": ".send",
+          "kind": "concurrency",
+          "line": 28,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:27:14:async_with_heuristic_and_await",
+      "inherited": [],
+      "line": 27,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "async_with_heuristic_and_await"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 34,
+          "tier": "heuristic",
+          "weight": 5
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": ".send",
+          "kind": "concurrency",
+          "line": 34,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:33:8:sync_heuristic_only",
+      "inherited": [],
+      "line": 33,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "sync_heuristic_only"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 40,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 117,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 118,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 40,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 117,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 118,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:116:4:d2_block",
+      "inherited": [],
+      "line": 116,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_block"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 27,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 132,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 133,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 27,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 132,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 133,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:131:4:d2_for",
+      "inherited": [],
+      "line": 131,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_for"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 45,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 137,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 138,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 45,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 137,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 138,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:136:4:d2_while_let",
+      "inherited": [],
+      "line": 136,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_while_let"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 36,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 147,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 148,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 36,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 147,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 148,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:146:4:d2_let_else",
+      "inherited": [],
+      "line": 146,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_let_else"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 39,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 152,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 153,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 39,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 152,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 153,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:151:4:d2_letchain",
+      "inherited": [],
+      "line": 151,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_letchain"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 23,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 157,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 158,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 23,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 157,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 158,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:156:4:d2_let_init",
+      "inherited": [],
+      "line": 156,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_let_init"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 34,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 36,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 34,
+          "tier": "heuristic",
+          "weight": 13
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 36,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:33:4:c_static_then_local",
+      "inherited": [],
+      "line": 33,
+      "max_class": 6,
+      "own_score": 15.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 15.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_static_then_local"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 9,
+          "evidence": "std::env::set_var",
+          "kind": "env.write",
+          "line": 78,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:78:9",
+          "specifier": "std::env::set_var"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:76:8:env_write_unsafe_combo",
+      "inherited": [],
+      "line": 76,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 77,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "env_write_unsafe_combo"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 9,
+          "evidence": "COUNT",
+          "kind": "ambient.read",
+          "line": 55,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 9,
+          "evidence": "write to global COUNT",
+          "kind": "global.mutation",
+          "line": 55,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:53:4:inc",
+      "inherited": [],
+      "line": 53,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 54,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "inc"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 9,
+          "evidence": "counter_cell",
+          "kind": "ambient.read",
+          "line": 99,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 9,
+          "evidence": "write to global counter_cell",
+          "kind": "global.mutation",
+          "line": 99,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:97:4:write_lower_static_mut",
+      "inherited": [],
+      "line": 97,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 98,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "write_lower_static_mut"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "std::process::exit",
+          "kind": "process.control",
+          "line": 26,
+          "tier": "path",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:26:5",
+          "specifier": "std::process::exit"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:25:4:process_exit",
+      "inherited": [],
+      "line": 25,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "process_exit"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "HITS",
+          "kind": "ambient.read",
+          "line": 110,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "interior write to global HITS via .store",
+          "kind": "global.mutation",
+          "line": 110,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:109:4:store_atomic_static",
+      "inherited": [],
+      "line": 109,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "store_atomic_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 123,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 123,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:121:4:d2_block_not_mut",
+      "inherited": [],
+      "line": 121,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_block_not_mut"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 41,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 41,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:39:4:c_closure_param_static",
+      "inherited": [],
+      "line": 39,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_closure_param_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 33,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 47,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 33,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 47,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:47:8:c_nested_sees_static",
+      "inherited": [],
+      "line": 47,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_nested_sees_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 39,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 77,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 6,
+          "col": 39,
+          "evidence": "write to global CACHE",
+          "kind": "global.mutation",
+          "line": 77,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:77:36:k_capture_static_closure",
+      "inherited": [],
+      "line": 77,
+      "max_class": 6,
+      "own_score": 14.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_capture_static_closure"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 37,
+          "evidence": "write to local headers",
+          "kind": "local.mutation",
+          "line": 162,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to imported headers",
+          "kind": "global.mutation",
+          "line": 163,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:161:4:d2_import_block",
+      "inherited": [],
+      "line": 161,
+      "max_class": 6,
+      "own_score": 13.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_import_block"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 14,
+          "evidence": "write to global BUF",
+          "kind": "global.mutation",
+          "line": 183,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:181:4:d3_block_static_mut",
+      "inherited": [],
+      "line": 181,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 183,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "d3_block_static_mut"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 13,
+          "evidence": ".spawn",
+          "kind": "process.control",
+          "line": 31,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:30:4:command_spawn",
+      "inherited": [],
+      "line": 30,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "command_spawn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 13,
+          "evidence": ".send",
+          "kind": "concurrency",
+          "line": 36,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:35:4:channel_send",
+      "inherited": [],
+      "line": 35,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "channel_send"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "write to imported imported_cell",
+          "kind": "global.mutation",
+          "line": 134,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:133:4:writes_imported_base",
+      "inherited": [],
+      "line": 133,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "writes_imported_base"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "interior write to global HITS via .store",
+          "kind": "global.mutation",
+          "line": 178,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:176:4:d3_block_static",
+      "inherited": [],
+      "line": 176,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_block_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 5,
+          "evidence": "interior write to global LATE via .store",
+          "kind": "global.mutation",
+          "line": 187,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:186:4:d3_static_after_use",
+      "inherited": [],
+      "line": 186,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_static_after_use"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 29,
+          "evidence": "interior write to global OUTER_HITS via .store",
+          "kind": "global.mutation",
+          "line": 193,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:193:8:d3_nested_helper",
+      "inherited": [],
+      "line": 193,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_nested_helper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 6,
+          "col": 32,
+          "evidence": "interior write to global OUTER_HITS via .store",
+          "kind": "global.mutation",
+          "line": 194,
+          "tier": "heuristic",
+          "weight": 13
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:194:29:d3_nested_closure",
+      "inherited": [],
+      "line": 194,
+      "max_class": 6,
+      "own_score": 13.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 6,
+      "propagated_score": 13.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_nested_closure"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "std::time::Instant::now",
+          "kind": "time.read",
+          "line": 14,
+          "tier": "path",
+          "weight": 8
+        },
+        {
+          "class": 5,
+          "col": 13,
+          "evidence": "SystemTime::now",
+          "kind": "time.read",
+          "line": 15,
+          "tier": "path",
+          "weight": 8
+        }
+      ],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:14:13",
+          "specifier": "std::time::Instant::now"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:15:13",
+          "specifier": "std::time::SystemTime"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:13:4:time_read",
+      "inherited": [],
+      "line": 13,
+      "max_class": 5,
+      "own_score": 12.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 5,
+      "propagated_score": 14.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "time_read"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut p",
+          "kind": "param.mutation",
+          "line": 73,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:69:4:w_outside",
+      "inherited": [],
+      "line": 69,
+      "max_class": 5,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 5,
+      "propagated_score": 1.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 70,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "w_outside"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:12:8:unsafe_block_example",
+      "inherited": [],
+      "line": 12,
+      "max_class": 5,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 5,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe { }",
+          "kind": "unsafe.block",
+          "line": 13,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "unsafe_block_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:6:15:unsafe_fn_example",
+      "inherited": [],
+      "line": 6,
+      "max_class": 5,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 5,
+      "propagated_score": 0.0,
+      "risk_features": [
+        {
+          "class": 5,
+          "col": 5,
+          "evidence": "unsafe fn",
+          "kind": "unsafe.fn",
+          "line": 6,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 8
+        }
+      ],
+      "risk_weight": 8,
+      "root": false,
+      "symbol": "unsafe_fn_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "panic!",
+          "kind": "panic",
+          "line": 30,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "unreachable!",
+          "kind": "panic",
+          "line": 31,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "todo!",
+          "kind": "panic",
+          "line": 32,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "unimplemented!",
+          "kind": "panic",
+          "line": 33,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "assert!",
+          "kind": "panic",
+          "line": 34,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "assert_eq!",
+          "kind": "panic",
+          "line": 35,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "assert_ne!",
+          "kind": "panic",
+          "line": 36,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "debug_assert!",
+          "kind": "panic",
+          "line": 37,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "debug_assert_eq!",
+          "kind": "panic",
+          "line": 38,
+          "tier": "exact",
+          "weight": 5
+        },
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "debug_assert_ne!",
+          "kind": "panic",
+          "line": 39,
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:29:8:panic_macros",
+      "inherited": [],
+      "line": 29,
+      "max_class": 4,
+      "own_score": 27.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 27.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "panic_macros"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 4,
+          "col": 13,
+          "evidence": ".unwrap",
+          "kind": "panic",
+          "line": 41,
+          "tier": "heuristic",
+          "weight": 5
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:40:4:unwraps",
+      "inherited": [],
+      "line": 40,
+      "max_class": 4,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "unwraps"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:58:5",
+          "specifier": "Box::leak"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:57:22",
+          "specifier": "String::from"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:56:8:box_leak_example",
+      "inherited": [],
+      "line": 56,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "Box::leak",
+          "kind": "box.leak",
+          "line": 58,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "box_leak_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:64:13",
+          "specifier": "String::from"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:65:5",
+          "specifier": "std::mem::forget"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:63:8:mem_forget_example",
+      "inherited": [],
+      "line": 63,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "std::mem::forget",
+          "kind": "mem.forget",
+          "line": 65,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "mem_forget_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:85:13",
+          "specifier": "String::from"
+        },
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:86:5",
+          "specifier": "std::mem::forget"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:84:8:forget_only",
+      "inherited": [],
+      "line": 84,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 3.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "std::mem::forget",
+          "kind": "mem.forget",
+          "line": 86,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "forget_only"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:71:42",
+          "specifier": "String::from"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:70:8:manually_drop_example",
+      "inherited": [],
+      "line": 70,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 14,
+          "evidence": "std::mem::ManuallyDrop::new",
+          "kind": "manually.drop",
+          "line": 71,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "manually_drop_example"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [
+        {
+          "kind": "ThirdParty",
+          "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:57:5",
+          "specifier": "std::mem::forget"
+        }
+      ],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:56:4:risk_only",
+      "inherited": [],
+      "line": 56,
+      "max_class": 4,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 4,
+      "propagated_score": 2.0,
+      "risk_features": [
+        {
+          "class": 4,
+          "col": 5,
+          "evidence": "std::mem::forget",
+          "kind": "mem.forget",
+          "line": 57,
+          "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+          "tier": "exact",
+          "weight": 5
+        }
+      ],
+      "risk_weight": 5,
+      "root": false,
+      "symbol": "risk_only"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "write to captured binding EXT",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 92,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        },
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "write to captured binding N",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 94,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:90:4:k_block_use_const",
+      "inherited": [],
+      "line": 90,
+      "max_class": 3,
+      "own_score": 4.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 4.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_block_use_const"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "write to captured binding UNBOUND_THING",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 119,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:118:4:write_unbound_upper",
+      "inherited": [],
+      "line": 118,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "write_unbound_upper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": "write to captured binding external_thing",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 126,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:125:4:writes_unresolved_free_binding",
+      "inherited": [],
+      "line": 125,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "writes_unresolved_free_binding"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": ".borrow_mut on shared &self",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 32,
+          "subreason": "interior-mut",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:31:8:User::set",
+      "inherited": [],
+      "line": 31,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "User::set"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "evidence": ".set on shared &c",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 39,
+          "subreason": "interior-mut",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:38:4:bump",
+      "inherited": [],
+      "line": 38,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "bump"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 16,
+          "evidence": "write to captured binding group",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 170,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:168:34:d2_arm_capture_closure",
+      "inherited": [],
+      "line": 168,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_arm_capture_closure"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 36,
+          "evidence": ".set on shared &c",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 25,
+          "subreason": "interior-mut",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:25:20:c_shared",
+      "inherited": [],
+      "line": 25,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_shared"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 26,
+          "evidence": "write to captured binding v",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 53,
+          "subreason": "captured-binding",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:53:23:c_capturing",
+      "inherited": [],
+      "line": 53,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_capturing"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 10,
+          "evidence": ".borrow_mut on shared &self",
+          "hidden": true,
+          "kind": "hidden.mutation",
+          "line": 44,
+          "subreason": "interior-mut",
+          "tier": "heuristic",
+          "weight": 3
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:43:8:Store::set",
+      "inherited": [],
+      "line": 43,
+      "max_class": 3,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 3,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Store::set"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "println!",
+          "kind": "logging",
+          "line": 13,
+          "tier": "exact",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "eprintln!",
+          "kind": "logging",
+          "line": 14,
+          "tier": "exact",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "print!",
+          "kind": "logging",
+          "line": 15,
+          "tier": "exact",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "eprint!",
+          "kind": "logging",
+          "line": 16,
+          "tier": "exact",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "dbg!",
+          "kind": "logging",
+          "line": 17,
+          "tier": "exact",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:12:8:logging_exact",
+      "inherited": [],
+      "line": 12,
+      "max_class": 2,
+      "own_score": 6.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 6.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "logging_exact"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "log::info!",
+          "kind": "logging",
+          "line": 20,
+          "tier": "path",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "log::info!",
+          "kind": "logging",
+          "line": 21,
+          "tier": "path",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "println!",
+          "kind": "logging",
+          "line": 22,
+          "tier": "exact",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "println!",
+          "kind": "logging",
+          "line": 23,
+          "tier": "exact",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:19:4:logging_soup",
+      "inherited": [],
+      "line": 19,
+      "max_class": 2,
+      "own_score": 5.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 5.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "logging_soup"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.9,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "log::info!",
+          "kind": "logging",
+          "line": 23,
+          "tier": "path",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "tracing::warn!",
+          "kind": "logging",
+          "line": 24,
+          "tier": "path",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:22:8:logging_qualified",
+      "inherited": [],
+      "line": 22,
+      "max_class": 2,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "logging_qualified"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 13,
+          "evidence": ".load",
+          "kind": "ambient.read",
+          "line": 39,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 2,
+          "col": 13,
+          "evidence": "CONFIG",
+          "kind": "ambient.read",
+          "line": 40,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:38:8:load_and_static",
+      "inherited": [],
+      "line": 38,
+      "max_class": 2,
+      "own_score": 3.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 3.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "load_and_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 50,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 40,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 50,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 40,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:40:26:c_param_static",
+      "inherited": [],
+      "line": 40,
+      "max_class": 2,
+      "own_score": 2.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_param_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CACHE",
+          "kind": "ambient.read",
+          "line": 48,
+          "tier": "heuristic",
+          "weight": 2
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local CACHE",
+          "kind": "local.mutation",
+          "line": 48,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:44:4:c_nested_fn_outer",
+      "inherited": [],
+      "line": 44,
+      "max_class": 2,
+      "own_score": 2.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_nested_fn_outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 13,
+          "discount": "&mut self",
+          "discounted_to": 2,
+          "evidence": "write to &mut self",
+          "kind": "param.mutation",
+          "line": 148,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:147:12:<AwaitCounter as SomeTrait>::visit_await",
+      "inherited": [],
+      "line": 147,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<AwaitCounter as SomeTrait>::visit_await"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "discount": "&mut self",
+          "discounted_to": 2,
+          "evidence": "write to &mut self",
+          "kind": "param.mutation",
+          "line": 16,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:15:8:User::set_name",
+      "inherited": [],
+      "line": 15,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "User::set_name"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "FILE_HITS",
+          "kind": "ambient.read",
+          "line": 111,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:109:4:d1_local_hides_static",
+      "inherited": [],
+      "line": 109,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d1_local_hides_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CONFIG",
+          "kind": "ambient.read",
+          "line": 12,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:11:8:read_cfg",
+      "inherited": [],
+      "line": 11,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "read_cfg"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "CONFIG",
+          "kind": "ambient.read",
+          "line": 17,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:16:8:doubled_cfg",
+      "inherited": [],
+      "line": 16,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "doubled_cfg"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 9,
+          "discount": "&mut self",
+          "discounted_to": 2,
+          "evidence": "write to &mut self",
+          "kind": "param.mutation",
+          "line": 39,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:38:8:Store::set_name",
+      "inherited": [],
+      "line": 38,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "Store::set_name"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.4,
+      "effects": [
+        {
+          "class": 2,
+          "col": 5,
+          "evidence": "my_macro!",
+          "kind": "unknown.macro",
+          "line": 64,
+          "tier": "heuristic",
+          "weight": 2
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:63:8:unknown_macro_only",
+      "inherited": [],
+      "line": 63,
+      "max_class": 2,
+      "own_score": 2.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 2,
+      "propagated_score": 2.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "unknown_macro_only"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 46,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 47,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:44:4:locals",
+      "inherited": [],
+      "line": 44,
+      "max_class": 1,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "locals"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 53,
+          "evidence": "write to local a",
+          "kind": "local.mutation",
+          "line": 30,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 64,
+          "evidence": "write to local b",
+          "kind": "local.mutation",
+          "line": 30,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:29:4:c_letchain",
+      "inherited": [],
+      "line": 29,
+      "max_class": 1,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_letchain"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 63,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 65,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:61:4:c_rebind",
+      "inherited": [],
+      "line": 61,
+      "max_class": 1,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_rebind"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 1,
+          "col": 33,
+          "evidence": "write to local buf",
+          "kind": "local.mutation",
+          "line": 100,
+          "tier": "exact",
+          "weight": 1
+        },
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut buf",
+          "kind": "param.mutation",
+          "line": 101,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:99:4:d1_local_hides_param",
+      "inherited": [],
+      "line": 99,
+      "max_class": 1,
+      "own_score": 1.5,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.5,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d1_local_hides_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 5,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 81,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:79:4:destructured_let_no_global",
+      "inherited": [],
+      "line": 79,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "destructured_let_no_global"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 49,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 16,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:16:4:c_for",
+      "inherited": [],
+      "line": 16,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_for"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 61,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 17,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:17:4:c_if_let",
+      "inherited": [],
+      "line": 17,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_if_let"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 64,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 18,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:18:4:c_while_let",
+      "inherited": [],
+      "line": 18,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_while_let"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 62,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 19,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:19:4:c_match",
+      "inherited": [],
+      "line": 19,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_match"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 75,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 20,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:20:4:c_let_else",
+      "inherited": [],
+      "line": 20,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_let_else"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 38,
+          "evidence": "write to local v",
+          "kind": "local.mutation",
+          "line": 226,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:226:4:d5_value_param",
+      "inherited": [],
+      "line": 226,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_value_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 38,
+          "evidence": "write to local n",
+          "kind": "local.mutation",
+          "line": 227,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:227:4:d5_value_param_op",
+      "inherited": [],
+      "line": 227,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_value_param_op"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 32,
+          "evidence": "write to local self",
+          "kind": "local.mutation",
+          "line": 231,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:231:8:S5::d5_mut_self",
+      "inherited": [],
+      "line": 231,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "S5::d5_mut_self"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 49,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 234,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:234:8:d5_nested_value_param",
+      "inherited": [],
+      "line": 234,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_nested_value_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [
+        {
+          "class": 1,
+          "col": 40,
+          "evidence": "write to local x",
+          "kind": "local.mutation",
+          "line": 23,
+          "tier": "exact",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:23:22:c_by_value",
+      "inherited": [],
+      "line": 23,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_by_value"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut b",
+          "kind": "param.mutation",
+          "line": 6,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:5:4:fill",
+      "inherited": [],
+      "line": 5,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fill"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut a",
+          "kind": "param.mutation",
+          "line": 89,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:88:4:destructured_mut_param",
+      "inherited": [],
+      "line": 88,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "destructured_mut_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 40,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut b",
+          "kind": "param.mutation",
+          "line": 24,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:24:21:c_mut_ref",
+      "inherited": [],
+      "line": 24,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_mut_ref"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 47,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut v",
+          "kind": "param.mutation",
+          "line": 46,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:46:8:c_nested_mut_param",
+      "inherited": [],
+      "line": 46,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_nested_mut_param"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 0.6,
+      "effects": [
+        {
+          "class": 3,
+          "col": 5,
+          "discount": "explicit &mut param, caller-visible",
+          "discounted_to": 1,
+          "evidence": "write to &mut buf",
+          "kind": "param.mutation",
+          "line": 70,
+          "tier": "heuristic",
+          "weight": 1
+        }
+      ],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:68:4:c_ref_rebind",
+      "inherited": [],
+      "line": 68,
+      "max_class": 1,
+      "own_score": 1.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 1,
+      "propagated_score": 1.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_ref_rebind"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:11:14:async_no_await",
+      "inherited": [],
+      "line": 11,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "async_no_await"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:16:8:sync_no_await",
+      "inherited": [],
+      "line": 16,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "sync_no_await"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:46:24:<closure@L46C24>",
+      "inherited": [],
+      "line": 46,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<closure@L46C24>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:57:4:pure",
+      "inherited": [],
+      "line": 57,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/calls.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "pure"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/functions.rs:1:4:free_fn",
+      "inherited": [],
+      "line": 1,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/functions.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "free_fn"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/functions.rs:3:13:S::method",
+      "inherited": [],
+      "line": 3,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/functions.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "S::method"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/functions.rs:4:14:T::defaulted",
+      "inherited": [],
+      "line": 4,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/functions.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "T::defaulted"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/functions.rs:5:19:<S as T>::defaulted",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/functions.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<S as T>::defaulted"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/functions.rs:5:42:<S as T>::required",
+      "inherited": [],
+      "line": 5,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/functions.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<S as T>::required"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/macros.rs:44:8:whitelisted",
+      "inherited": [],
+      "line": 44,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/macros.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "whitelisted"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:144:4:count_awaits_fp_self",
+      "inherited": [],
+      "line": 144,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "count_awaits_fp_self"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:110:8:MaybeUninitWrapper::new",
+      "inherited": [],
+      "line": 110,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "MaybeUninitWrapper::new"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:117:8:ManuallyDropGuard::new",
+      "inherited": [],
+      "line": 117,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "ManuallyDropGuard::new"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:123:8:maybe_uninit_wrapper_no_risk",
+      "inherited": [],
+      "line": 123,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "maybe_uninit_wrapper_no_risk"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:128:8:manually_drop_guard_no_risk",
+      "inherited": [],
+      "line": 128,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "manually_drop_guard_no_risk"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:137:8:<DropMe as Drop>::drop",
+      "inherited": [],
+      "line": 137,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<DropMe as Drop>::drop"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs:28:8:<UnsafeDropMe as Drop>::drop",
+      "inherited": [],
+      "line": 28,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<UnsafeDropMe as Drop>::drop"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:104:4:d1_local_hides_shared",
+      "inherited": [],
+      "line": 104,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d1_local_hides_shared"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:166:4:d2_arm_capture",
+      "inherited": [],
+      "line": 166,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d2_arm_capture"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:191:4:d3_nested_unit_outer",
+      "inherited": [],
+      "line": 191,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d3_nested_unit_outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:214:12:d4_child_mod",
+      "inherited": [],
+      "line": 214,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d4_child_mod"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:217:4:d4_block_with_mod",
+      "inherited": [],
+      "line": 217,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d4_block_with_mod"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:220:12:d4_mod_in_block",
+      "inherited": [],
+      "line": 220,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d4_mod_in_block"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:228:4:d5_value_param_not_mut",
+      "inherited": [],
+      "line": 228,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_value_param_not_mut"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:22:4:c_closure_params",
+      "inherited": [],
+      "line": 22,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_closure_params"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:233:4:d5_nested_outer",
+      "inherited": [],
+      "line": 233,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "d5_nested_outer"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:26:21:c_untyped",
+      "inherited": [],
+      "line": 26,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_untyped"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:51:4:c_capture",
+      "inherited": [],
+      "line": 51,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_capture"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:56:4:c_refcell_local",
+      "inherited": [],
+      "line": 56,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "c_refcell_local"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:75:4:k_capture_static",
+      "inherited": [],
+      "line": 75,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_capture_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:80:4:k_capture_shared",
+      "inherited": [],
+      "line": 80,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_capture_shared"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:81:36:k_capture_shared_closure",
+      "inherited": [],
+      "line": 81,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_capture_shared_closure"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/scope.rs:84:4:k_write_through",
+      "inherited": [],
+      "line": 84,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/scope.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "k_write_through"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:22:8:callee_not_read",
+      "inherited": [],
+      "line": 22,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "callee_not_read"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:26:4:some_helper",
+      "inherited": [],
+      "line": 26,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "some_helper"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:32:8:calls_callable_static",
+      "inherited": [],
+      "line": 32,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "calls_callable_static"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:45:8:no_static_read",
+      "inherited": [],
+      "line": 45,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "no_static_read"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/statics.rs:8:33:<closure@L8C33>",
+      "inherited": [],
+      "line": 8,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/statics.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "<closure@L8C33>"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:50:4:pure_total",
+      "inherited": [],
+      "line": 50,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "pure_total"
+    },
+    {
+      "async_boundary": false,
+      "await_count": 0,
+      "confidence": 1.0,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:64:4:fallible",
+      "inherited": [],
+      "line": 64,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "fallible"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:21:14:async_with_await",
+      "inherited": [],
+      "line": 21,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "async_with_await"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 2,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/async.rs:4:14:two_awaits",
+      "inherited": [],
+      "line": 4,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/async.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "two_awaits"
+    },
+    {
+      "async_boundary": true,
+      "await_count": 1,
+      "confidence": 0.8,
+      "effects": [],
+      "external_reaches": [],
+      "id": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:71:10:shell",
+      "inherited": [],
+      "line": 71,
+      "max_class": 0,
+      "own_score": 0.0,
+      "path": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs",
+      "propagated_max_class": 0,
+      "propagated_score": 0.0,
+      "risk_features": [],
+      "risk_weight": 0,
+      "root": false,
+      "symbol": "shell"
+    }
+  ],
+  "scope": {
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:58:5",
+        "specifier": "Box::leak"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:57:22",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:64:13",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:71:42",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:85:13",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:47:13",
+        "specifier": "rand::random"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:21:5",
+        "specifier": "std::env::set_var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:78:9",
+        "specifier": "std::env::set_var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:20:13",
+        "specifier": "std::env::var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:9:13",
+        "specifier": "std::fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:18:37",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:1:40",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:27:38",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:23:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:12:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:29:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:43:42",
+        "specifier": "std::mem::MaybeUninit::uninit"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:65:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:86:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:57:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:21:14",
+        "specifier": "std::mem::transmute"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:26:5",
+        "specifier": "std::process::exit"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:97:9",
+        "specifier": "std::ptr::write_volatile"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:46:5",
+        "specifier": "std::thread::spawn"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:14:13",
+        "specifier": "std::time::Instant::now"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:13:14",
+        "specifier": "std::time::Instant::now"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:15:13",
+        "specifier": "std::time::SystemTime"
+      }
+    ],
+    "files": 11,
+    "functions": 146,
+    "input": "crates/fxrank-lang-rust/tests/fixtures/",
+    "parsed": 11,
+    "risk_features": [
+      {
+        "class": 2,
+        "col": 1,
+        "evidence": "impl Drop",
+        "kind": "impl.drop",
+        "line": 136,
+        "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+        "tier": "exact",
+        "weight": 2
+      },
+      {
+        "class": 2,
+        "col": 1,
+        "evidence": "extern \"C\" { }",
+        "kind": "extern.block",
+        "line": 142,
+        "path": "crates/fxrank-lang-rust/tests/fixtures/risk.rs",
+        "tier": "exact",
+        "weight": 2
+      },
+      {
+        "class": 5,
+        "col": 1,
+        "evidence": "unsafe impl",
+        "kind": "unsafe.impl",
+        "line": 18,
+        "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+        "tier": "exact",
+        "weight": 8
+      },
+      {
+        "class": 2,
+        "col": 1,
+        "evidence": "impl Drop",
+        "kind": "impl.drop",
+        "line": 27,
+        "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+        "tier": "exact",
+        "weight": 2
+      },
+      {
+        "class": 5,
+        "col": 1,
+        "evidence": "unsafe impl",
+        "kind": "unsafe.impl",
+        "line": 27,
+        "path": "crates/fxrank-lang-rust/tests/fixtures/risk_gaps.rs",
+        "tier": "exact",
+        "weight": 8
+      }
+    ],
+    "skipped_excluded": 0,
+    "skipped_tests": 8
+  },
+  "summary": {
+    "confidence": 0.4,
+    "external_reaches": [
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:58:5",
+        "specifier": "Box::leak"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:57:22",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:64:13",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:71:42",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:85:13",
+        "specifier": "String::from"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:47:13",
+        "specifier": "rand::random"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:21:5",
+        "specifier": "std::env::set_var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:78:9",
+        "specifier": "std::env::set_var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:20:13",
+        "specifier": "std::env::var"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:9:13",
+        "specifier": "std::fs"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:18:37",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:1:40",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/skip_tests.rs:27:38",
+        "specifier": "std::fs::read"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/mutation.rs:23:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:12:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:29:5",
+        "specifier": "std::fs::write"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:43:42",
+        "specifier": "std::mem::MaybeUninit::uninit"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:65:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:86:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:57:5",
+        "specifier": "std::mem::forget"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:21:14",
+        "specifier": "std::mem::transmute"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:26:5",
+        "specifier": "std::process::exit"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/risk.rs:97:9",
+        "specifier": "std::ptr::write_volatile"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:46:5",
+        "specifier": "std::thread::spawn"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:14:13",
+        "specifier": "std::time::Instant::now"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/worked_cases.rs:13:14",
+        "specifier": "std::time::Instant::now"
+      },
+      {
+        "kind": "ThirdParty",
+        "site": "crates/fxrank-lang-rust/tests/fixtures/calls.rs:15:13",
+        "specifier": "std::time::SystemTime"
+      }
+    ],
+    "max_class": 7,
+    "own_score": 36.5,
+    "propagated_max_class": 7,
+    "propagated_score": 36.5,
+    "risk_weight": 21
+  }
+}
