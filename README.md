@@ -35,15 +35,16 @@ Needs a stable Rust toolchain (edition 2024, Rust ≥ 1.88; get one via [rustup]
 cargo install fxrank
 ```
 
-Ships all three frontends by default; for a slim single-language build, add
-`--no-default-features --features rust` (or `ts`, or `python`).
+Ships all four frontends (Rust, TS/JS, Python, shell) by default; for a slim
+single-language build, add `--no-default-features --features rust` (or `ts`, `python`,
+or `shell`).
 
 ## Usage
 
 ```bash
 fxrank scan src/                    # a directory (by file extension; symlink-safe)
 fxrank scan src/lib.rs --limit 20   # one file; keep the top 20 hotspots
-cat foo.ts | fxrank scan --lang ts  # stdin (--lang: rust | ts | tsx | js | jsx | python)
+cat foo.ts | fxrank scan --lang ts  # stdin (--lang: ts | tsx | js | jsx | python | shell; default Rust)
 fxrank scan crates/ | jq            # compact JSON on stdout — pipe to jq to read it
 ```
 

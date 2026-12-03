@@ -1,6 +1,6 @@
 [package]
 name = "fxrank"
-description = "Effect-cost profiler for coding agents — ranks Rust & TS/JS functions by their own-body side-effect cost."
+description = "Effect-cost profiler for coding agents — ranks Rust, TS/JS, Python and shell functions by their own-body side-effect cost."
 edition.workspace = true
 version.workspace = true
 license.workspace = true

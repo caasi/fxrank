@@ -16,8 +16,8 @@ The differentiator from a naïve purity checker is the **containment discount**:
 *lower*; conversely `&self` + interior mutability is *hidden* and scores *higher* than an
 honest `&mut self`. Validated end-to-end (and by dogfooding — see below).
 
-Milestone A ships three frontends — Rust (`syn`), TS/JS (`swc`), and Python (`libcst`) —
-all **primarily syntactic** (no borrow-checker / type inference); type-dependent signals
+Milestone A ships four frontends — Rust (`syn`), TS/JS (`swc`), Python (`libcst`) and
+shell (`brush-parser`) — all **primarily syntactic** (no borrow-checker / type inference); type-dependent signals
 are heuristic and carry a confidence penalty.
 
 **Cross-file propagation (spec 025).** On top of own-body scoring, a scan now resolves calls
