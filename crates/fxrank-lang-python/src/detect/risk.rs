@@ -178,18 +178,17 @@ impl EffectSink for RiskSink<'_> {
         // imported name — i.e. module or class re-binding (monkey-patching).
         // Ordinary `setattr(obj, ...)` on non-imported objects is NOT flagged.
         if rendered == "setattr" {
-            if let Some(first_arg) = call.args.first() {
-                if let Expression::Name(n) = &first_arg.value
-                    && self.is_imported_name(n.value)
-                {
-                    self.push(
-                        RiskKind::DynamicCode,
-                        Tier::Heuristic,
-                        line,
-                        col,
-                        format!("setattr({}, …) — monkey-patch on imported name", n.value),
-                    );
-                }
+            if let Some(first_arg) = call.args.first()
+                && let Expression::Name(n) = &first_arg.value
+                && self.is_imported_name(n.value)
+            {
+                self.push(
+                    RiskKind::DynamicCode,
+                    Tier::Heuristic,
+                    line,
+                    col,
+                    format!("setattr({}, …) — monkey-patch on imported name", n.value),
+                );
             }
             return;
         }
@@ -214,31 +213,31 @@ impl EffectSink for RiskSink<'_> {
         }
 
         // `pickle.load` / `pickle.loads`
-        if let Some(ref full) = resolved {
-            if matches!(full.as_str(), "pickle.load" | "pickle.loads") {
-                self.push(
-                    RiskKind::DynamicCode,
-                    Tier::Path,
-                    line,
-                    col,
-                    format!("{full}(…) — unsafe deserialization"),
-                );
-                return;
-            }
+        if let Some(ref full) = resolved
+            && matches!(full.as_str(), "pickle.load" | "pickle.loads")
+        {
+            self.push(
+                RiskKind::DynamicCode,
+                Tier::Path,
+                line,
+                col,
+                format!("{full}(…) — unsafe deserialization"),
+            );
+            return;
         }
 
         // `yaml.load` (NOT `yaml.safe_load`)
-        if let Some(ref full) = resolved {
-            if full == "yaml.load" {
-                self.push(
-                    RiskKind::DynamicCode,
-                    Tier::Path,
-                    line,
-                    col,
-                    "yaml.load(…) — unsafe YAML deserialization (use safe_load)".into(),
-                );
-                return;
-            }
+        if let Some(ref full) = resolved
+            && full == "yaml.load"
+        {
+            self.push(
+                RiskKind::DynamicCode,
+                Tier::Path,
+                line,
+                col,
+                "yaml.load(…) — unsafe YAML deserialization (use safe_load)".into(),
+            );
+            return;
         }
 
         // `importlib.import_module`

@@ -29,7 +29,7 @@ in [`docs/mutation-classification-guideline.md`](docs/mutation-classification-gu
 
 ## Install
 
-Needs a stable Rust toolchain (edition 2024, Rust ≥ 1.85; get one via [rustup](https://rustup.rs)).
+Needs a stable Rust toolchain (edition 2024, Rust ≥ 1.88; get one via [rustup](https://rustup.rs)).
 
 ```bash
 cargo install fxrank

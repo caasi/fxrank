@@ -449,10 +449,10 @@ pub fn fold(g: &CallGraph) -> HashMap<UnitId, Propagated> {
                 // Real own effects are already in the effects vec via g.nodes.
                 // We identify synthesized effects by kind == ExternalUnresolved
                 // AND origin == this unit (the synthesis always sets from = origin).
-                if let Some(e) = &sig.effect {
-                    if e.kind == EffectKind::ExternalUnresolved {
-                        effects.push(e.clone());
-                    }
+                if let Some(e) = &sig.effect
+                    && e.kind == EffectKind::ExternalUnresolved
+                {
+                    effects.push(e.clone());
                 }
                 // Opaque edges produce only effects (no risks), so no risk branch needed.
             } else {

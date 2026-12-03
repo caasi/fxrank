@@ -23,7 +23,7 @@ discount** driven by how much of a signature is typed.
 
 ## Install
 
-Requires a stable Rust toolchain (edition 2024, Rust ≥ 1.85; install via
+Requires a stable Rust toolchain (edition 2024, Rust ≥ 1.88; install via
 [rustup](https://rustup.rs)).
 
 ```bash

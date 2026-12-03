@@ -417,10 +417,10 @@ struct JsxReturnFinder {
 
 impl Visit for JsxReturnFinder {
     fn visit_return_stmt(&mut self, n: &ReturnStmt) {
-        if let Some(arg) = &n.arg {
-            if expr_is_jsx(arg) {
-                self.found = true;
-            }
+        if let Some(arg) = &n.arg
+            && expr_is_jsx(arg)
+        {
+            self.found = true;
         }
         // Do NOT call visit_children_with here. This prevents the visitor from
         // descending into the return expression's sub-expressions — however, that
