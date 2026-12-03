@@ -223,12 +223,12 @@ pub fn strip_wrappers<'a>(sc: &'a ast::SimpleCommand) -> CommandView<'a> {
             let value = suffix_words[idx].value.as_str();
             if is_flag(value) {
                 idx += 1;
-                if wrapper_flag_takes_value(&h, value) {
-                    if let Some(next) = suffix_words.get(idx) {
-                        let nv = next.value.as_str();
-                        if !is_flag(nv) && !is_assignment_like(nv) {
-                            idx += 1;
-                        }
+                if wrapper_flag_takes_value(&h, value)
+                    && let Some(next) = suffix_words.get(idx)
+                {
+                    let nv = next.value.as_str();
+                    if !is_flag(nv) && !is_assignment_like(nv) {
+                        idx += 1;
                     }
                 }
                 continue;

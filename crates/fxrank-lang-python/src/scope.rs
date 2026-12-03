@@ -235,13 +235,13 @@ impl ScopeTree {
         // can never silently resolve to an arbitrary scope.
         let mut body_index = HashMap::with_capacity(tree.scopes.len());
         for (id, scope) in tree.scopes.iter().enumerate() {
-            if let Some(ptr) = scope.body_ptr {
-                if body_index.insert(ptr, id).is_some() {
-                    panic!(
-                        "ScopeTree::build: duplicate body pointer {ptr:#x} — pointer identity \
+            if let Some(ptr) = scope.body_ptr
+                && body_index.insert(ptr, id).is_some()
+            {
+                panic!(
+                    "ScopeTree::build: duplicate body pointer {ptr:#x} — pointer identity \
                          between functions::collect and scope::build broke"
-                    );
-                }
+                );
             }
         }
         tree.body_index = body_index;

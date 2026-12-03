@@ -100,10 +100,10 @@ pub fn script_top_names(prog: &ast::Program) -> HashSet<String> {
         for item in &complete_command.0 {
             for (_, pipeline) in &item.0 {
                 for cmd in &pipeline.seq {
-                    if let ast::Command::Simple(sc) = cmd {
-                        if sc.word_or_name.is_none() {
-                            names.extend(assigned_names(sc));
-                        }
+                    if let ast::Command::Simple(sc) = cmd
+                        && sc.word_or_name.is_none()
+                    {
+                        names.extend(assigned_names(sc));
                     }
                 }
             }

@@ -23,10 +23,10 @@ impl ModuleTree {
         let mut bin_files: Vec<String> = Vec::new();
         for f in files {
             let p = f.path.as_str();
-            if let Some(dir) = root_dir_of(p) {
-                if !roots.contains(&dir) {
-                    roots.push(dir);
-                }
+            if let Some(dir) = root_dir_of(p)
+                && !roots.contains(&dir)
+            {
+                roots.push(dir);
             }
             if is_bin_file(p) {
                 bin_files.push(p.to_string());

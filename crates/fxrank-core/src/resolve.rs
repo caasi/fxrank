@@ -208,13 +208,12 @@ pub fn resolve_ref_precise(
         return None;
     }
     // Step 2 — canonical resolution.
-    if let Some(path) = &r.resolved_target {
-        if let Some(id) = idx
+    if let Some(path) = &r.resolved_target
+        && let Some(id) = idx
             .lookup_canonical(path)
             .or_else(|| idx.follow_alias(path))
-        {
-            return Some(Edge::Resolved(id.clone()));
-        }
+    {
+        return Some(Edge::Resolved(id.clone()));
     }
     // Step 3 — miss handling.
     let site = format!("{referencing_path}:{}:{}", r.line, r.col);

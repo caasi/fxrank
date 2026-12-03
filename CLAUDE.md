@@ -16,8 +16,8 @@ The differentiator from a naïve purity checker is the **containment discount**:
 *lower*; conversely `&self` + interior mutability is *hidden* and scores *higher* than an
 honest `&mut self`. Validated end-to-end (and by dogfooding — see below).
 
-Milestone A ships three frontends — Rust (`syn`), TS/JS (`swc`), and Python (`libcst`) —
-all **primarily syntactic** (no borrow-checker / type inference); type-dependent signals
+Milestone A ships four frontends — Rust (`syn`), TS/JS (`swc`), Python (`libcst`) and
+shell (`brush-parser`) — all **primarily syntactic** (no borrow-checker / type inference); type-dependent signals
 are heuristic and carry a confidence penalty.
 
 **Cross-file propagation (spec 025).** On top of own-body scoring, a scan now resolves calls
@@ -132,16 +132,16 @@ locally before pushing.
 
 ## Releasing to crates.io
 
-The workspace publishes **five** crates; the binary `fxrank` depends on the four
-library crates, so all five are published in dependency order. Shared package metadata
+The workspace publishes **six** crates; the binary `fxrank` depends on the five
+library crates, so all six are published in dependency order. Shared package metadata
 (`license = "MIT OR Apache-2.0"`, `repository`, `authors`, `rust-version`, `keywords`,
 `categories`) lives in `[workspace.package]` and is inherited via `field.workspace =
 true`; each crate sets its own `description`. Internal deps carry both `path` and
 `version` so crates.io can resolve them. For every release bump `version` in
 **two** lockstep places: `[workspace.package].version`, **and** the `version = "X.Y.Z"`
-pin on each internal dependency (`fxrank-core`/`fxrank-lang-rust`/`fxrank-lang-ts`/`fxrank-lang-python`
-in the consuming crates' `Cargo.toml` — including `fxrank-lang-python/Cargo.toml`'s
-own `fxrank-core` pin and the `fxrank` binary's `fxrank-lang-python` pin). The internal
+pin on each internal dependency (`fxrank-core`/`fxrank-lang-rust`/`fxrank-lang-ts`/`fxrank-lang-python`/`fxrank-lang-shell`
+in the consuming crates' `Cargo.toml` — including the `fxrank-core` pin of each language
+crate and the `fxrank` binary's pin of each language crate). The internal
 pins are a caret range, so a stale one still *builds*, but the published crate would
 advertise the wrong (older) internal-dep requirement — bump all of them. (`cargo build`
 afterward refreshes `Cargo.lock`.)
@@ -152,7 +152,8 @@ cargo publish -p fxrank-core
 cargo publish -p fxrank-lang-rust
 cargo publish -p fxrank-lang-ts
 cargo publish -p fxrank-lang-python
-cargo publish -p fxrank            # the binary; depends on the four above
+cargo publish -p fxrank-lang-shell
+cargo publish -p fxrank            # the binary; depends on the five above
 ```
 
 Validate `fxrank-core` first without uploading: `cargo publish -p fxrank-core
@@ -167,8 +168,8 @@ the `compose` skill) — preflight gates, ordered publish, verify, then tag/rele
 
 ```arrow
 -- Publish fxrank to crates.io. Run from repo root on `main`, in sync with origin.
--- The five crates publish in dependency order: core has no internal deps; the three
--- language frontends depend on core; the fxrank binary depends on all four.
+-- The six crates publish in dependency order: core has no internal deps; the four
+-- language frontends depend on core; the fxrank binary depends on all five.
 
 let preflight =
   (on_branch(name: main) &&& in_sync(with: "origin/main") &&& tree_clean)   -- ref: git rev-parse / status
@@ -183,7 +184,8 @@ let publish_all =
     >>> publish(crate: "fxrank-lang-rust")                                  -- waits for index between each
     >>> publish(crate: "fxrank-lang-ts")
     >>> publish(crate: "fxrank-lang-python")
-    >>> publish(crate: "fxrank")                                            -- the binary; depends on the four above
+    >>> publish(crate: "fxrank-lang-shell")
+    >>> publish(crate: "fxrank")                                            -- the binary; depends on the five above
 in
 let verify =
   install(crate: "fxrank")?                                                 -- ref: cargo install fxrank && fxrank scan --help

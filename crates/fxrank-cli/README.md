@@ -2,7 +2,7 @@
 
 **An effect-cost profiler for coding agents.**
 
-`fxrank scan <path>` analyzes Rust and TypeScript/JavaScript source and emits compact
+`fxrank scan <path>` analyzes Rust, TypeScript/JavaScript, Python and shell source and emits compact
 JSON ranking each function by its **effect cost** — how much IO, mutation, panic, and
 risk it carries in its own body — so an agent (or a human) can find the hotspots worth
 refactoring toward a purer core.
@@ -23,18 +23,21 @@ discount** driven by how much of a signature is typed.
 
 ## Install
 
-Requires a stable Rust toolchain (edition 2024, Rust ≥ 1.85; install via
+Requires a stable Rust toolchain (edition 2024, Rust ≥ 1.88; install via
 [rustup](https://rustup.rs)).
 
 ```bash
 cargo install fxrank
 ```
 
-By default the binary ships **both** frontends (Rust + TS/JS). For a slimmer build:
+By default the binary ships all four frontends (Rust, TS/JS, Python, shell). For a
+slimmer build:
 
 ```bash
 cargo install fxrank --no-default-features --features rust  # Rust only
 cargo install fxrank --no-default-features --features ts    # TS/JS only
+cargo install fxrank --no-default-features --features python  # Python only
+cargo install fxrank --no-default-features --features shell   # shell only
 ```
 
 ## Usage
@@ -42,10 +45,10 @@ cargo install fxrank --no-default-features --features ts    # TS/JS only
 ```bash
 fxrank scan src/                 # scan a directory (recurses by extension, symlink-safe)
 fxrank scan src/lib.rs           # scan one Rust file
-fxrank scan app/                 # .rs → Rust; .ts/.tsx/.js/.jsx → TS/JS frontend
+fxrank scan app/                 # .rs → Rust; .ts/.tsx/.js/.jsx → TS/JS; .py → Python; .sh/.bash → shell
 fxrank scan src/ --limit 20      # keep only the top-20 hotspots
 cat foo.rs | fxrank scan         # read Rust from stdin
-cat foo.ts | fxrank scan --lang ts   # read TS/JS from stdin (--lang: ts, tsx, js, jsx)
+cat foo.ts | fxrank scan --lang ts   # read TS/JS from stdin (--lang: ts, tsx, js, jsx, python, shell)
 ```
 
 Test code is excluded by default (pass `--include-tests` to score it). `--exclude`

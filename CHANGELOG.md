@@ -8,6 +8,96 @@ did in 0.1.1).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
+A feature release: a fourth frontend for shell scripts, and scope-aware binding resolution
+in the Python, Rust and TS/JS frontends ([#78]). No CLI option changes; `--lang` also
+takes `shell`. *Pre-1.0 output note:* scores and rankings change. Rust closures and
+nested functions are now hotspots of their own, scope resolution changes which writes
+are local, and several false positives are gone.
+
+### Added
+
+- **Shell (Bash/POSIX) frontend** ([#15]): the new crate `fxrank-lang-shell`, on by
+  default (`--no-default-features --features shell` for a slim build). It parses `.sh`
+  and `.bash` files with `brush-parser` 0.4.0. A directory scan now also reads these
+  files, so `scope.files` and the rankings of a mixed project change.
+  - An unknown command (a process spawn) and a deploy tool (`docker`, `kubectl` and
+    others) are `process.control` (class 6). A file system, network or database command
+    is `net.fs.db` (7). `echo` and `printf` are `logging` (2).
+  - A write to a global name in a function is `global.mutation` (6), and `export` is
+    `env.write` (6). A top-level assignment is a declaration, not an effect.
+  - New risk kinds: `destructive.fs` (5) and `privilege.escalation` (6), so
+    `sudo rm -rf` ranks above `rm -rf`. `eval`, a download piped to a shell, and a
+    computed `source` are `dynamic.code` (7).
+  - A call to a function resolves in the same file only. `source` is an opaque
+    `process.control` reach. The top-level statements of a script are the unit
+    `<script>`.
+  - Shell has no containment discount.
+  - A file named `*_test.sh` or `test_*.sh` is test code, skipped by default
+    (`--include-tests` to score it).
+- **Rust: nested functions and closures are units of their own** ([#83]), as in Python
+  and TS/JS. A closure bound with `let f = …` takes the name `f`; another closure is
+  named `<closure@LxCy>`. Its effects no longer count for the
+  function around it. A write by a closure to a captured binding is `hidden.mutation`
+  (`captured-binding`). A typed closure parameter (`|x: &mut Vec<_>|`) classifies like a
+  typed parameter of a named function.
+
+### Changed
+
+- **Scope-aware binding resolution** ([#78]). Each frontend finds the binding of a
+  written name by scope, not in a flat set for the whole function or file.
+  - Python: a function-body import binds in its function only, so it no longer changes
+    the writes of other functions. Match-arm captures, `:=` targets and comprehension
+    targets are locals of the function.
+  - Rust: the nearest binding decides, and a binding ends with its block. A `static` in a
+    block is a global at any depth, and a nested function or closure in that block sees
+    it. A unit in an inline `mod` sees the statics of that `mod`, not those of the
+    block around the `mod`. A write to a by-value `mut` parameter or to `mut self` is
+    `local.mutation`.
+  - TS/JS: binding identity comes from the swc `resolver` pass. A block binding ends
+    with its block. Hoisted `var` and function declarations, class, `enum` and
+    `namespace` declarations and `catch` parameters are locals. A closure write to a
+    binding of the function around it is `hidden.mutation` (`captured-binding`). A write
+    to a module-scope `enum`, `namespace`, `import x = require()` or a `var` in a
+    top-level block is `global.mutation`. A `var` that names a parameter again
+    (`var opts = opts || {}`) is the parameter.
+
+### Fixed
+
+- **Rust:** a top-level `#[cfg(test)] fn` is test code, not production code ([#53],
+  part).
+- **Python:**
+  - Not every member of `threading`, `multiprocessing` and `asyncio` is `concurrency`:
+    type predicates such as `asyncio.iscoroutine` are pure ([#52], Python part).
+  - `fn.alters_data = True` on a nested `def` of the same function is no longer
+    `hidden.mutation` ([#55], Python part).
+  - `shutil`, `urllib` and `sqlite3` are classified by member, not as a whole package,
+    and a `.create()` call is not a database write ([#49]). `tempfile`, `socket` and
+    `aiohttp` are classified by member too ([#80]).
+  - `csv` and `sqlalchemy` are no longer IO ([#80]). A `csv` reader or writer works on a
+    file that is already open, and `create_engine` opens no connection.
+- **Python and TS/JS:** a method call on an imported module (`os.remove()`, a namespace
+  import `V.add()`) is no longer also a mutation ([#50]).
+- **TS/JS:**
+  - `localStorage`, `sessionStorage`, `indexedDB` and `navigator.sendBeacon` are IO,
+    also with no import and through `window.` or `globalThis.` ([#51]).
+  - `indexedDB.cmp()` is pure, and a mutating call on a web-storage global
+    (`sessionStorage.clear()`) is no longer also a mutation ([#80]).
+- **The order of the files on disk does not change the report**: the directory walk
+  sorts the entries of each directory ([#95]).
+
+[#15]: https://github.com/caasi/fxrank/issues/15
+[#49]: https://github.com/caasi/fxrank/issues/49
+[#50]: https://github.com/caasi/fxrank/issues/50
+[#51]: https://github.com/caasi/fxrank/issues/51
+[#52]: https://github.com/caasi/fxrank/issues/52
+[#55]: https://github.com/caasi/fxrank/issues/55
+[#78]: https://github.com/caasi/fxrank/issues/78
+[#80]: https://github.com/caasi/fxrank/pull/80
+[#83]: https://github.com/caasi/fxrank/issues/83
+[#95]: https://github.com/caasi/fxrank/pull/95
+
 ## [0.4.1] - 2026-06-26
 
 A maintenance release: **deterministic scan output**, dogfooding-driven detector
@@ -220,7 +310,8 @@ rankings shift for affected code.
   skipped by default (`--include-tests` to score it).
 - Slim, feature-gated builds (`--features rust`, `--features ts`).
 
-[Unreleased]: https://github.com/caasi/fxrank/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/caasi/fxrank/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/caasi/fxrank/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/caasi/fxrank/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/caasi/fxrank/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/caasi/fxrank/compare/v0.2.0...v0.3.0
