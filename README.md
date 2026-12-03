@@ -2,7 +2,7 @@
 
 **An effect-cost profiler for coding agents.**
 
-`fxrank scan <path>` ranks each function in Rust, TypeScript/JavaScript, and Python
+`fxrank scan <files>` ranks each function in Rust, TypeScript/JavaScript, Python and shell
 source by its **effect cost** — how much IO, mutation, panic, and risk it carries — and
 emits compact JSON, so an agent (or a human) can find the hotspots worth refactoring
 toward a purer core.
@@ -24,12 +24,13 @@ A binary "pure vs impure" label is too coarse to refactor against. FxRank gives 
 So FxRank **inverts** a naïve checker: the honest `&mut self` mutation ranks *below* the
 sneaky `&self` + `borrow_mut()` one. That anti-Goodhart inversion is the whole thesis.
 (The TS/JS frontend applies an analogous **boundary discount** by how much of a signature
-is typed.) All three frontends classify mutation against one canonical model, documented
+is typed.) All four frontends classify mutation against one canonical model, documented
 in [`docs/mutation-classification-guideline.md`](docs/mutation-classification-guideline.md).
 
 ## Install
 
 Needs a stable Rust toolchain (edition 2024, Rust ≥ 1.88; get one via [rustup](https://rustup.rs)).
+Builds on Linux and macOS only.
 
 ```bash
 cargo install fxrank
@@ -42,14 +43,16 @@ or `shell`).
 ## Usage
 
 ```bash
-fxrank scan src/                    # a directory (by file extension; symlink-safe)
-fxrank scan src/lib.rs --limit 20   # one file; keep the top 20 hotspots
-cat foo.ts | fxrank scan --lang ts  # stdin (--lang: ts | tsx | js | jsx | python | shell; default Rust)
-fxrank scan crates/ | jq            # compact JSON on stdout — pipe to jq to read it
+git -c core.quotePath=false ls-files src | fxrank scan --files-from -   # the files of a project, as context
+fxrank scan src/lib.rs --limit 20               # one file as the root; keep the top 20 hotspots
+git -c core.quotePath=false ls-files src | fxrank scan src/app.ts --files-from -   # one root, the rest as context
+cat foo.ts | fxrank scan --lang ts              # stdin (--lang: ts | tsx | js | jsx | python | shell; Rust without --lang)
 ```
 
-Run **`fxrank scan --help`** for the full flag set (`--include-tests`, `--exclude`,
-`--no-resolve`, …) — usage lives in the binary, so it never drifts from this page.
+The input is a list of files; you choose them, for example with `git ls-files`. Output is
+compact JSON on stdout — pipe it to `jq` to read it. Run **`fxrank scan --help`** for the
+full flag set (`--files-from`, `--include-tests`, `--no-resolve`, …) — usage lives in the
+binary, so it never drifts from this page.
 
 Each hotspot `id` is `path:line:col:symbol` — a unique, **opaque** key within one report
 (it encodes position, so it changes when code moves). Read the `path`, `line`, and
@@ -60,8 +63,9 @@ Each hotspot `id` is `path:line:col:symbol` — a unique, **opaque** key within 
 FxRank is a precision instrument, not a crawler:
 
 - **Scan hand-written source only.** Scores are meaningless on minified, generated, or
-  vendored code — and a file named explicitly is always scanned, so don't point it at a
-  bundle.
+  vendored code — and every file in the input is scanned, so leave them out of the
+  list. `git ls-files` lists only tracked files, so it leaves out untracked build output.
+  It does list a tracked file that `.gitignore` also matches.
 - **Verify, don't trust.** Open the top hotspots and confirm them against the source; the
   JSON is a measurement, not a verdict — a signal, not gospel.
 
@@ -88,8 +92,8 @@ Full detail: [`docs/effect-scoring-guideline.md`](docs/effect-scoring-guideline.
 
 Milestone A (syntactic effect/risk analysis + the containment discount) and Milestone B
 (cross-file propagation — each function gets a `propagated_score` for its effect
-blast-radius) ship across all three frontends: Rust (`syn`), TS/JS (`swc`), and Python
-(`libcst`), each syntactic — no type checker or borrow checker.
+blast-radius) ship across all four frontends: Rust (`syn`), TS/JS (`swc`), Python
+(`libcst`) and shell (`brush-parser`), each syntactic — no type checker or borrow checker.
 
 Known limitations and the roadmap (precise module-tree resolution #36, the React fold
 retrofit #37, the `lower-effect-score` skill, research in #4) live in the

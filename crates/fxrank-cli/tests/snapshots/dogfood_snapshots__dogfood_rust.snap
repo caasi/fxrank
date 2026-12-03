@@ -5066,7 +5066,9 @@ expression: pretty
     ],
     "files": 11,
     "functions": 146,
-    "input": "crates/fxrank-lang-rust/tests/fixtures/",
+    "input": [
+      "-"
+    ],
     "parsed": 11,
     "risk_features": [
       {
@@ -5120,8 +5122,8 @@ expression: pretty
         "weight": 8
       }
     ],
-    "skipped_excluded": 0,
-    "skipped_tests": 8
+    "skipped_tests": 8,
+    "skipped_unsupported": 0
   },
   "summary": {
     "confidence": 0.4,

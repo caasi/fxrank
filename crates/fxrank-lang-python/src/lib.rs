@@ -8,48 +8,18 @@ pub mod module_map;
 pub mod scope;
 pub mod source;
 
-use fxrank_core::CorpusProfile;
 use fxrank_core::frontend::{Frontend, FrontendOutput, Language, SourceFile};
 use fxrank_core::model::Diagnostic;
 use libcst_native::parse_module;
 
-/// Python corpus hygiene.
-///
-/// Virtual-environment and build-artifact directories are pruned so that
-/// `fxrank scan .` on a Python project doesn't descend into installed packages.
-/// `pyvenv.cfg` marks a venv root for content-based pruning (`prune_marker_files`).
-pub const CORPUS_PROFILE: CorpusProfile = CorpusProfile {
-    prune_dirs: &[
-        ".venv",
-        "venv",
-        ".tox",
-        ".nox",
-        "__pycache__",
-        ".eggs",
-        "build",
-        "dist",
-        ".mypy_cache",
-        ".pytest_cache",
-        ".ruff_cache",
-        "site-packages",
-    ],
-    exclude_file_globs: &["*_pb2.py", "*_pb2_grpc.py"],
-    test_file_globs: &["test_*.py", "*_test.py", "conftest.py", "tests"],
-    prune_marker_files: &["pyvenv.cfg"],
-};
-
 /// The Python language frontend.
 ///
-/// When `include_tests` is `false` (the default), two skip mechanisms apply:
-///
-/// - **Path-based**: entire files whose base name matches `test_*.py` / `*_test.py` /
-///   `conftest.py`, or whose path contains a `tests/` directory segment, are skipped.
-/// - **Source-based**: within an otherwise-scanned file, units that are a `test_*`-named
-///   function, a method of a `Test*`-named class, or a method of a `unittest.TestCase`
-///   subclass are skipped.
+/// When `include_tests` is `false` (the default), the units that are test code are
+/// skipped: a `test_*`-named function, a method of a `Test*`-named class, and a method of
+/// a `unittest.TestCase` subclass. The name or the path of a file does not matter.
 ///
 /// Skipped units are counted in `FrontendOutput::skipped_tests`.
-/// `--include-tests` (`include_tests: true`) disables both skip mechanisms.
+/// `--include-tests` (`include_tests: true`) scores them too.
 pub struct PythonFrontend {
     pub include_tests: bool,
 }
@@ -57,10 +27,6 @@ pub struct PythonFrontend {
 impl Frontend for PythonFrontend {
     fn language(&self) -> Language {
         Language::Python
-    }
-
-    fn corpus_profile(&self) -> CorpusProfile {
-        CORPUS_PROFILE
     }
 
     fn analyze(&self, files: &[SourceFile]) -> FrontendOutput {
@@ -150,71 +116,64 @@ impl Frontend for PythonFrontend {
                         }
                     }
 
-                    if !self.include_tests && is_test_file(&file.path) {
-                        // Path-based skip: the entire file is test code.
-                        output.skipped_tests += units.len();
-                    } else {
-                        for unit in &units {
-                            if !self.include_tests && unit.is_test_unit {
-                                // Source-based skip: individual test unit within a
-                                // non-test-named file.
-                                output.skipped_tests += 1;
-                            } else {
-                                output.functions.push(detect::analyze_unit(
-                                    unit,
-                                    &file.path,
-                                    &imports,
-                                    &module_bindings,
-                                    &scope,
-                                    &span,
-                                ));
-                                output.records.push(detect::build_record(
-                                    unit,
-                                    &file.path,
-                                    &imports,
-                                    &module_bindings,
-                                    &scope,
-                                    &span,
-                                    &module_map,
-                                ));
-                            }
+                    for unit in &units {
+                        if !self.include_tests && unit.is_test_unit {
+                            output.skipped_tests += 1;
+                        } else {
+                            output.functions.push(detect::analyze_unit(
+                                unit,
+                                &file.path,
+                                &imports,
+                                &module_bindings,
+                                &scope,
+                                &span,
+                            ));
+                            output.records.push(detect::build_record(
+                                unit,
+                                &file.path,
+                                &imports,
+                                &module_bindings,
+                                &scope,
+                                &span,
+                                &module_map,
+                            ));
                         }
+                    }
 
-                        // Module-init unit: score the module's top-level executable
-                        // statements as a synthetic `<module>` unit. Emitted only
-                        // when the module has ≥1 effect (import-time IO, effectful
-                        // top-level call, etc.). A pure module (imports + function/
-                        // class definitions only) produces no `<module>` entry.
-                        //
-                        // Root-ness is CLI-level, not a frontend heuristic: the
-                        // frontend always emits `record.is_root = false`; the CLI sets
-                        // `root` for units whose file was an explicit FILE arg (the
-                        // agent's observation focus). So the `<module>` unit is a root
-                        // iff its file is explicit, like any other unit — NOT
-                        // automatically. (Guideline: *Roots — the agent's observation
-                        // focus*.)
-                        if let Some(init_unit) = functions::module_init_unit(&module) {
-                            let h = detect::analyze_unit(
+                    // Module-init unit: score the module's top-level executable
+                    // statements as a synthetic `<module>` unit. Emitted only
+                    // when the module has ≥1 effect (import-time IO, effectful
+                    // top-level call, etc.). A pure module (imports + function/
+                    // class definitions only) produces no `<module>` entry.
+                    //
+                    // Root-ness is CLI-level, not a frontend heuristic: the
+                    // frontend always emits `record.is_root = false`; the CLI sets
+                    // `root` for units whose file was an explicit FILE arg (the
+                    // agent's observation focus). So the `<module>` unit is a root
+                    // iff its file is explicit, like any other unit — NOT
+                    // automatically. (Guideline: *Roots — the agent's observation
+                    // focus*.)
+                    if let Some(init_unit) = functions::module_init_unit(&module) {
+                        let h = detect::analyze_unit(
+                            &init_unit,
+                            &file.path,
+                            &imports,
+                            &module_bindings,
+                            &scope,
+                            &span,
+                        );
+                        if !h.effects.is_empty() {
+                            let rec = detect::build_record(
                                 &init_unit,
                                 &file.path,
                                 &imports,
                                 &module_bindings,
                                 &scope,
                                 &span,
+                                &module_map,
                             );
-                            if !h.effects.is_empty() {
-                                let rec = detect::build_record(
-                                    &init_unit,
-                                    &file.path,
-                                    &imports,
-                                    &module_bindings,
-                                    &scope,
-                                    &span,
-                                    &module_map,
-                                );
-                                output.records.push(rec);
-                                output.functions.push(h);
-                            }
+                            output.records.push(rec);
+                            output.functions.push(h);
                         }
                     }
                 }
@@ -224,26 +183,11 @@ impl Frontend for PythonFrontend {
     }
 }
 
-/// Return `true` if `path` identifies a test file by Python convention.
-///
-/// Delegates to a `CorpusMatcher` built from `CORPUS_PROFILE.test_file_globs`:
-/// - `test_*.py` / `*_test.py` match by base-name glob (pytest conventions), OR
-/// - `conftest.py` matches exactly (pytest fixtures / configuration), OR
-/// - `tests` as a bare literal matches any path segment (e.g. `src/tests/foo.py`).
-pub fn is_test_file(path: &str) -> bool {
-    use std::sync::OnceLock;
-    static M: OnceLock<fxrank_core::CorpusMatcher> = OnceLock::new();
-    M.get_or_init(|| fxrank_core::CorpusMatcher::test_matcher(CORPUS_PROFILE.test_file_globs))
-        .matches_test_file(path)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Build a `FrontendOutput` from the given fixture file paths.
-    ///
-    /// The path used for `is_test_file` detection is the same as the read path.
     fn analyze_files(paths: &[&str], include_tests: bool) -> FrontendOutput {
         let files: Vec<SourceFile> = paths
             .iter()
@@ -259,28 +203,9 @@ mod tests {
         PythonFrontend { include_tests }.analyze(&files)
     }
 
-    /// Build a `FrontendOutput` from a fixture file, but report it under a
-    /// different `logical_path` for `is_test_file` detection.
-    ///
-    /// This lets source-based skip tests use a fixture that lives under
-    /// `tests/fixtures/` (which would otherwise trigger the `tests/` path rule)
-    /// while controlling the path that the skip logic sees.
-    fn analyze_fixture_as(
-        fixture: &str,
-        logical_path: &str,
-        include_tests: bool,
-    ) -> FrontendOutput {
-        let text = std::fs::read_to_string(fixture)
-            .unwrap_or_else(|e| panic!("cannot read {fixture}: {e}"));
-        PythonFrontend { include_tests }.analyze(&[SourceFile {
-            path: logical_path.to_string(),
-            text,
-        }])
-    }
-
     #[test]
     fn skips_test_code_by_default_and_counts() {
-        // File named test_sample.py → path-based file skip.
+        // Every unit of test_sample.py is test code by its name or its class.
         let out = analyze_files(
             &["tests/fixtures/test_sample.py"],
             /*include_tests=*/ false,
@@ -297,17 +222,13 @@ mod tests {
     }
 
     #[test]
-    fn source_based_skip_independent_of_path_skip() {
-        // The fixture is read from tests/fixtures/ but we report it under
-        // "src/mixed_tests.py" so the path-based skip rule doesn't apply
-        // (no test_*/conftest base name, no `tests/` segment in the logical path).
-        // Source-based rules must skip test_something, TestWidget.test_render,
+    fn skips_test_units_by_name_and_class() {
+        // The rules must skip test_something, TestWidget.test_render,
         // TestWidget.helper (ALL methods of a Test* class are skipped, even
         // non-test_*-named ones), and MyCase.test_case (unittest.TestCase
         // subclass method).
-        let out = analyze_fixture_as(
-            "tests/fixtures/mixed_tests.py",
-            "src/mixed_tests.py",
+        let out = analyze_files(
+            &["tests/fixtures/mixed_tests.py"],
             /*include_tests=*/ false,
         );
         let symbols: Vec<&str> = out.functions.iter().map(|h| h.symbol.as_str()).collect();
@@ -347,9 +268,8 @@ mod tests {
         );
 
         // With --include-tests, all units including test ones are returned.
-        let inc = analyze_fixture_as(
-            "tests/fixtures/mixed_tests.py",
-            "src/mixed_tests.py",
+        let inc = analyze_files(
+            &["tests/fixtures/mixed_tests.py"],
             /*include_tests=*/ true,
         );
         let inc_symbols: Vec<&str> = inc.functions.iter().map(|h| h.symbol.as_str()).collect();
@@ -357,39 +277,6 @@ mod tests {
             inc_symbols.contains(&"test_something"),
             "with include_tests, test_something must be scored; got: {inc_symbols:?}"
         );
-    }
-
-    #[test]
-    fn corpus_profile_method_returns_const() {
-        use fxrank_core::frontend::Frontend;
-        let p = PythonFrontend {
-            include_tests: false,
-        }
-        .corpus_profile();
-        assert_eq!(p.prune_dirs, CORPUS_PROFILE.prune_dirs);
-        assert_eq!(p.test_file_globs, CORPUS_PROFILE.test_file_globs);
-    }
-
-    #[test]
-    fn is_test_file_characterization() {
-        for p in [
-            "test_views.py",
-            "views_test.py",
-            "conftest.py",
-            "pkg/tests/helpers.py",
-            "tests/x.py",
-        ] {
-            assert!(is_test_file(p), "expected test file: {p}");
-        }
-        for p in [
-            "views.py",
-            "pkg/mytests/foo.py",
-            "tests.py",
-            "contest.py",
-            "test_views.txt",
-        ] {
-            assert!(!is_test_file(p), "expected NON-test file: {p}");
-        }
     }
 
     /// End-to-end false-resolve guard (spec 025-3e §8).

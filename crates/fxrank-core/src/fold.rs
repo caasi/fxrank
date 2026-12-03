@@ -271,8 +271,8 @@ fn synthesize_opaque_effect(reach: &ExternalReach, origin: &UnitId) -> (SiteKey,
     let class = kind.base_class();
 
     // Parse line and col from the END of the site string ("path:line:col").
-    // Split from the right so paths containing `:` (e.g. Windows paths or
-    // unit-id-shaped strings) don't confuse the parse.
+    // Split from the right so paths containing `:` (a Unix file name can
+    // hold one, and so can unit-id-shaped strings) don't confuse the parse.
     let (site_line, site_col) = parse_site_line_col(&reach.site);
 
     let effect = Effect {

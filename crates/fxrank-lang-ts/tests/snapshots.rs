@@ -16,12 +16,12 @@ fn analyze_worked() -> Report {
         text,
     }]);
     let scope = Scope {
-        input: "worked.ts".into(),
+        input: vec!["worked.ts".into()],
         files: 1,
         parsed: 1,
         functions: output.functions.len(),
         skipped_tests: output.skipped_tests,
-        skipped_excluded: 0,
+        skipped_unsupported: 0,
         risk_features: output.module_risks,
         external_reaches: vec![],
     };

@@ -40,58 +40,30 @@ pub mod detect;
 pub mod functions;
 pub mod walk;
 
-use fxrank_core::CorpusProfile;
 use fxrank_core::frontend::{Frontend, FrontendOutput, Language, SourceFile};
 use fxrank_core::model::Diagnostic;
 
-/// Shell corpus hygiene. No directories to prune and no exclude globs (a shell corpus
-/// has no build-artifact convention like `target`/`node_modules`); test scripts are
-/// identified by filename convention only (`*_test.sh` / `test_*.sh`) since shell has no
-/// in-file test marker equivalent to `#[test]`/`test_*` function-naming inside a file.
-pub const CORPUS_PROFILE: CorpusProfile = CorpusProfile {
-    prune_dirs: &[],
-    exclude_file_globs: &[],
-    test_file_globs: &["*_test.sh", "test_*.sh"],
-    prune_marker_files: &[],
-};
-
 /// The Shell language frontend.
 ///
-/// `ShellFrontend::default().analyze()` parses each `SourceFile` with [`parse`], runs
+/// `ShellFrontend.analyze()` parses each `SourceFile` with [`parse`], runs
 /// `functions::collect` to find every function unit (plus the synthetic `<script>` unit
 /// for top-level executable statements), and maps each `FnUnit` to a scored `Hotspot`
 /// via `detect::analyze_unit`. A parse failure never panics — it becomes an unparsed
 /// `Diagnostic` for that file and analysis continues with the rest of the batch.
 ///
-/// When `include_tests` is `false` (the default), whole files matching
-/// [`CORPUS_PROFILE`]'s `test_file_globs` are skipped entirely (shell has no in-file test
-/// marker, so the skip is file-name-based, not unit-based) and counted **once per file**
-/// in `FrontendOutput::skipped_tests` — unlike Python, which parses a skipped test file
-/// and counts its individual units; shell doesn't parse a skipped file at all, so its
-/// unit count is unknown.
+/// Shell has no in-file test marker, so the Shell frontend skips no test code.
 #[derive(Default)]
-pub struct ShellFrontend {
-    pub include_tests: bool,
-}
+pub struct ShellFrontend;
 
 impl Frontend for ShellFrontend {
     fn language(&self) -> Language {
         Language::Shell
     }
 
-    fn corpus_profile(&self) -> CorpusProfile {
-        CORPUS_PROFILE
-    }
-
     fn analyze(&self, files: &[SourceFile]) -> FrontendOutput {
         let mut output = FrontendOutput::default();
 
         for source in files {
-            if !self.include_tests && is_test_file(&source.path) {
-                output.skipped_tests += 1;
-                continue;
-            }
-
             match parse(&source.text) {
                 Err(e) => {
                     output.diagnostics.push(Diagnostic {
@@ -135,19 +107,6 @@ pub fn span(node: &impl brush_parser::ast::SourceLocation) -> Option<(usize, usi
         .map(|span| (span.start.line, span.start.column))
 }
 
-/// Return `true` if `path` identifies a test file by shell filename convention.
-///
-/// Delegates to a `CorpusMatcher` built from `CORPUS_PROFILE.test_file_globs`
-/// (`*_test.sh` / `test_*.sh`, base-name globs) — mirrors the sibling frontends'
-/// `is_test_file` call pattern (`fxrank-lang-python/src/lib.rs`, `-ts/src/lib.rs`).
-/// Takes the full path; the matcher extracts the basename internally.
-pub fn is_test_file(path: &str) -> bool {
-    use std::sync::OnceLock;
-    static M: OnceLock<fxrank_core::CorpusMatcher> = OnceLock::new();
-    M.get_or_init(|| fxrank_core::CorpusMatcher::test_matcher(CORPUS_PROFILE.test_file_globs))
-        .matches_test_file(path)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -175,7 +134,7 @@ mod tests {
 
     #[test]
     fn analyze_never_panics_on_garbage() {
-        let out = ShellFrontend::default().analyze(&[SourceFile {
+        let out = ShellFrontend.analyze(&[SourceFile {
             path: "g.sh".into(),
             text: "if then )(".into(),
         }]);
@@ -186,7 +145,7 @@ mod tests {
     #[test]
     fn deploy_fixture_snapshot() {
         let src = std::fs::read_to_string("tests/fixtures/deploy.sh").unwrap();
-        let out = ShellFrontend::default().analyze(&[SourceFile {
+        let out = ShellFrontend.analyze(&[SourceFile {
             path: "deploy.sh".into(),
             text: src,
         }]);
@@ -201,7 +160,7 @@ mod tests {
     #[test]
     fn pipeline_fixture_snapshot() {
         let src = std::fs::read_to_string("tests/fixtures/pipeline.sh").unwrap();
-        let out = ShellFrontend::default().analyze(&[SourceFile {
+        let out = ShellFrontend.analyze(&[SourceFile {
             path: "pipeline.sh".into(),
             text: src,
         }]);
@@ -211,48 +170,5 @@ mod tests {
             .map(|h| (h.symbol.clone(), h.max_class))
             .collect();
         insta::assert_debug_snapshot!(syms);
-    }
-
-    #[test]
-    fn corpus_profile_method_returns_const() {
-        let p = ShellFrontend {
-            include_tests: false,
-        }
-        .corpus_profile();
-        assert_eq!(p.test_file_globs, CORPUS_PROFILE.test_file_globs);
-    }
-
-    #[test]
-    fn is_test_file_characterization() {
-        for p in ["deploy_test.sh", "test_deploy.sh", "pkg/test_run.sh"] {
-            assert!(is_test_file(p), "expected test file: {p}");
-        }
-        for p in ["deploy.sh", "run_tests.sh", "testing.sh"] {
-            assert!(!is_test_file(p), "expected NON-test file: {p}");
-        }
-    }
-
-    #[test]
-    fn include_tests_true_still_analyzes_test_named_files() {
-        let out = ShellFrontend {
-            include_tests: true,
-        }
-        .analyze(&[SourceFile {
-            path: "test_deploy.sh".into(),
-            text: "greet() { echo hi; }\n".into(),
-        }]);
-        assert_eq!(out.skipped_tests, 0);
-        assert!(out.functions.iter().any(|h| h.symbol == "greet"));
-    }
-
-    #[test]
-    fn test_named_file_is_skipped_by_default_and_counted_once() {
-        let out = ShellFrontend::default().analyze(&[SourceFile {
-            path: "test_deploy.sh".into(),
-            text: "greet() { echo hi; }\n".into(),
-        }]);
-        assert_eq!(out.skipped_tests, 1);
-        assert!(out.functions.is_empty());
-        assert!(out.diagnostics.is_empty());
     }
 }

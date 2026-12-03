@@ -414,11 +414,13 @@ expression: pretty
     "external_reaches": [],
     "files": 3,
     "functions": 9,
-    "input": "crates/fxrank-lang-shell/tests/fixtures/",
+    "input": [
+      "-"
+    ],
     "parsed": 3,
     "risk_features": [],
-    "skipped_excluded": 0,
-    "skipped_tests": 0
+    "skipped_tests": 0,
+    "skipped_unsupported": 0
   },
   "summary": {
     "confidence": 0.7,

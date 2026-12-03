@@ -24,7 +24,7 @@ docs + the code**, without reading any spec. Start here:
 2. Then the shared models, each governing one axis you must fill a column into:
    - **[`effect-scoring-guideline.md`](effect-scoring-guideline.md)** — world vs state effects, occurrence counting, which unit gets an effect, tiers and confidence, and the two containment discounts.
    - **[`mutation-classification-guideline.md`](mutation-classification-guideline.md)** — how a write site becomes a mutation effect.
-   - **[`corpus-profile-guideline.md`](corpus-profile-guideline.md)** — which files are scanned vs skipped (your `CORPUS_PROFILE`).
+   - **[`input-and-test-code-guideline.md`](input-and-test-code-guideline.md)** — which files a scan reads, and which in-file test code it skips.
    - **[`cross-file-resolution-guideline.md`](cross-file-resolution-guideline.md)** — imports → definitions, the call graph, propagation, and the first-party/third-party boundary.
    - **[`scope-aware-binding-resolution-guideline.md`](scope-aware-binding-resolution-guideline.md)** — a name use → the binding it denotes, within a unit (feeds the mutation model). *Implemented for all three frontends: Python (plan 030), Rust (spec 031) and TS/JS (spec 033).*
 3. Normative source for scores (no spec needed): `crates/fxrank-core/src/score.rs`
@@ -38,16 +38,17 @@ docs + the code**, without reading any spec. Start here:
 | `adding-a-language-frontend.md` | Prescriptive guide | Building a new frontend end-to-end |
 | `effect-scoring-guideline.md` | Descriptive model | Effects → score inputs: counting, attribution, confidence, discounts, per language |
 | `mutation-classification-guideline.md` | Descriptive model | Write-site → mutation effect, per language |
-| `corpus-profile-guideline.md` | Descriptive model | File selection / skip, per language |
+| `input-and-test-code-guideline.md` | Descriptive model | The file-list input; in-file test skip, per language |
 | `cross-file-resolution-guideline.md` | Descriptive model | Cross-file resolution, call graph, propagation |
 | `scope-aware-binding-resolution-guideline.md` | Descriptive model (all three frontends conform) | Intra-unit name → binding resolution, feeding the mutation model |
 | `008-dogfood-deltas.md` | Historical log | One-time spec-008 before/after observation (not a live model) |
 
-The descriptive models roughly share one shape — a **shared model**, a per-language
-breakdown (a table in the mutation/corpus guidelines; a richer structure in the cross-file
+Most descriptive models share one shape — a **shared model**, a per-language
+breakdown (a table in the mutation guideline; a richer structure in the cross-file
 one), **Honest per-language differences (intentional)**, and **Per-frontend realization**
 (headings vary slightly) — so a new language is, in each, one new column/bullet plus one
-realization bullet.
+realization bullet. The input and test-code guideline is shorter: its per-language part
+is one table row for each frontend.
 
 ## Candidate work (documented, not yet filed as issues)
 

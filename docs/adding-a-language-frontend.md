@@ -14,14 +14,14 @@ frontend. Where this guide and the code disagree, that is a finding: report it (
 Work an existing frontend beside you as a worked example: **Rust**
 (`crates/fxrank-lang-rust`) is the smallest (syntactic; uses the mut-channel discount but
 no coverage-based boundary discount, hence no `coverage.rs`);
-**Python** (`crates/fxrank-lang-python`) is the fullest (coverage, module-init, dual
+**Python** (`crates/fxrank-lang-python`) is the fullest (coverage, module-init, in-file
 test-skip); **Shell** (`crates/fxrank-lang-shell`) is the contrast case for the boundary
 discount — an untyped language with **no signature to measure coverage over at all**, so
 it applies `apply_boundary_discount(_, BoundaryCoverage::None, contained)` unconditionally
 (a permanent no-op shift-0, not a computed floor) and ships no `coverage.rs`. It's also the
 example for "no import syntax, no `ImportTable`, same-file-only cross-file resolution" (see
-the cross-file guideline's *Per-frontend realization*) and for a corpus profile with only
-`test_file_globs` populated (no vendor dir, no venv-style marker). Mirror the one whose
+the cross-file guideline's *Per-frontend realization*) and for a language with no in-file
+test marker (no `include_tests` field). Mirror the one whose
 language shape is closest to yours.
 
 ## 0. The one invariant that must hold
@@ -44,14 +44,12 @@ and takes a confidence penalty; never claim a type-dependent signal is `exact`.
 
 One crate `crates/fxrank-lang-<lang>` behind a Cargo feature, exposing:
 
-- `pub const CORPUS_PROFILE: CorpusProfile` — your ecosystem's hygiene declaration.
 - a type implementing `fxrank_core::frontend::Frontend`:
 
 ```rust
 pub trait Frontend {
     fn language(&self) -> Language;
     fn analyze(&self, files: &[SourceFile]) -> FrontendOutput;
-    fn corpus_profile(&self) -> CorpusProfile { CorpusProfile::EMPTY } // override with your const
 }
 ```
 
@@ -73,7 +71,7 @@ your crate and must never leak into core.
 
 ```
 crates/fxrank-lang-<lang>/src/
-  lib.rs            CORPUS_PROFILE + the Frontend impl (the analyze loop below)
+  lib.rs            the Frontend impl (the analyze loop below)
   functions.rs      collect function units (fn/method/closure/lambda) — retains each body
   imports.rs        ImportTable: local name → module string (+ dynamic flag, module bindings)
   coverage.rs       signature typed-slot coverage → boundary discount  (typed langs only; omit for untyped)
@@ -111,7 +109,7 @@ strings — add kinds to `EffectKind`/`RiskKind` in core (each has `wire()` + a 
 | **Boundary / containment discount** | Typed langs: a `coverage.rs` measuring signature typed-slot coverage → `apply_boundary_discount` (floor 0 for contained). Rust-style ownership langs: a mut-channel `apply_discount` instead. State *which* your language uses and why | **`effect-scoring-guideline.md`** §5 + `fxrank_core::score` |
 | **Counting and attribution** | Count each syntactic site once (no loop unrolling). Find your language's pure constructs that run their parts at once (charge the inner effect to the enclosing unit) and its lazy constructs (charge only the part that runs at once) | **`effect-scoring-guideline.md`** §2, §3 |
 | **Tier and confidence** | The tier of each signal (`exact`/`path`/`heuristic`), and which imports make a `path` call uncertain (the `shadowed_path` penalty) | **`effect-scoring-guideline.md`** §4 |
-| **Corpus profile** | Your `CORPUS_PROFILE` four channels (`prune_dirs`, `exclude_file_globs`, `test_file_globs`, `prune_marker_files`); whether test-skip is name-based, source-based (AST), or both | **`corpus-profile-guideline.md`** |
+| **Test code** | Whether your language marks test code inside a file (Rust `#[test]`, Python `test_*` and test classes). If it does, skip those units unless `include_tests`. Never skip a file by its name or directory: the caller chooses the files | **`input-and-test-code-guideline.md`** |
 | **Imports & bindings** | `ImportTable` (local name → module string, dynamic flag) and the module-level binding set. Scope-aware binding resolution: a name use → the binding it denotes, feeding the mutation model | cross-file guideline *The floor*; **`scope-aware-binding-resolution-guideline.md`** (Rust, TS/JS and Python conform) |
 | **Cross-file refs** | Per `CallSiteRef`: set `qualified` (is this a qualified outward reference?) and `first_party` (in-codebase but maybe out-of-scope?). Core filters on these bools — no language syntax in core | **`cross-file-resolution-guideline.md`** (*What becomes a reach*, first/third-party classifier) |
 | **Function-unit granularity** | Every function — named or anonymous, **including nested `fn`s, methods, closures/lambdas/arrows** — is its own unit (one `Hotspot` + one `UnitRecord`). A unit's own-body walk **must not descend into a nested unit's body**: nested effects are never rolled into the parent (no double-counting); the enclosing caller inherits them only through the cross-file fold. Python (`def`/nested `def`/`lambda`) and TS (fns/arrows) do this — folding a nested body into its parent is a bug. *(TS's React two-pass deliberately absorbs recognized hook-callbacks into the owning component — a domain override, not the base rule.)* | this guide + cross-file guideline *Propagation* |
@@ -165,11 +163,11 @@ what you feed into it (counting, attribution, tiers, the discounts) are in
    - `--lang <lang>` — accept your language for the stdin path (`scan --lang <lang> -`);
      also extend the CLI `about`/`--lang` help strings that list the languages.
    - a `#[cfg(feature = "<lang>")] fn dispatch_<lang>(…)` (+ a `#[cfg(not)]` no-op stub)
-     with a matching arm in `dispatch`, and push your `CORPUS_PROFILE` in
-     `default_corpus_profiles`.
-   - carry the `--include-tests` toggle as a `pub include_tests: bool` field on your
-     frontend struct (it is **not** an `analyze` argument), which `dispatch_<lang>`
-     constructs: `<Lang>Frontend { include_tests }.analyze(&sources)`.
+     with a matching arm in `dispatch`.
+   - if your language has in-file test code, carry the `--include-tests` toggle as a
+     `pub include_tests: bool` field on your frontend struct (it is **not** an `analyze`
+     argument), which `dispatch_<lang>` constructs:
+     `<Lang>Frontend { include_tests }.analyze(&sources)`.
 5. **CI** — add your slim-build line
    (`cargo build -p fxrank --no-default-features --features <lang>`) to
    `.github/workflows/ci.yml`, mirroring the existing per-language entries. Add a test for
@@ -185,7 +183,7 @@ what you feed into it (counting, attribution, tiers, the discounts) are in
 - **Fixtures** — put sample sources under `tests/fixtures/` (a subdir cargo won't compile
   as test targets) and drive them through a fixture-reading test helper (name/signature
   varies per crate: `analyze_fixture` in `fxrank-lang-rust`, `analyze_fixture_unit` in
-  `fxrank-lang-ts`, `analyze_fixture_as` in `fxrank-lang-python`). Use **`insta`** snapshots
+  `fxrank-lang-ts`, `analyze_fixture` in `fxrank-lang-python/tests/snapshots.rs`). Use **`insta`** snapshots
   for output shape (`cargo insta review` to accept).
 - **Spike, then RED→GREEN** — first scan a small sample to see what the sibling frontend
   outputs for the same construct (`echo '<code>' | cargo run -p fxrank -- scan --lang <lang> -`).
@@ -193,8 +191,9 @@ what you feed into it (counting, attribution, tiers, the discounts) are in
 - **Gates that must pass** (CI enforces all): `cargo fmt --check`,
   `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and
   the **slim build** `cargo build -p fxrank --no-default-features --features <lang>`.
-- **Dogfood** — run `cargo run -p fxrank -- scan <a real codebase in your language>` and
-  sanity-check the top hotspots by hand. The IO boundaries should surface high; the
+- **Dogfood** — scan a real codebase in your language
+  (`cd <codebase> && git -c core.quotePath=false ls-files | cargo run --manifest-path <fxrank>/Cargo.toml -p fxrank -- scan --files-from -`)
+  and sanity-check the top hotspots by hand. The IO boundaries should surface high; the
   pervasive accumulate-into-`&mut self`/receiver pattern should stay *low* (that's the
   discount working). Record any intentional deltas or caught false-positives the way
   `008-dogfood-deltas.md` did.
